@@ -35,26 +35,14 @@ export default function Hero() {
             <img src={profileImg} alt="Profile photo — Malik Babiker" className="w-full h-full object-cover" />
           </div>
           <div className="fade-in-down mb-4">
-            <h1 className="text-5xl md:text-6xl font-bold text-white mb-4 inline-block">
-              <span
-                className="typing"
-                style={{ ['--ch' as any]: 13, ['--speed' as any]: '0.06s' }}
-                aria-label="Name: Malik Babiker"
-              >
-                Malik Babiker
-              </span>
+            <h1 className="text-5xl md:text-6xl font-bold text-white mb-4 inline-block" aria-label="Name: Malik Babiker">
+              Malik Babiker
             </h1>
           </div>
 
           <div className="fade-in-up" style={{ animationDelay: '0.2s' }}>
-            <p className="text-xl md:text-2xl text-blue-400 mb-6 font-semibold">
-              <span
-                className="typing title-typing"
-                style={{ ['--ch' as any]: 56, ['--speed' as any]: '0.03s', animationDelay: '0.9s' }}
-                aria-label="Title: Final Year Electrical Engineering Student"
-              >
-                Final Year Electrical Engineering Student | Embedded Software & Digital Design
-              </span>
+            <p className="text-xl md:text-2xl text-blue-400 mb-6 font-semibold" aria-label="Title: Final Year Electrical Engineering Student">
+              Final Year Electrical Engineering Student | Embedded Software & Digital Design
             </p>
           </div>
 
