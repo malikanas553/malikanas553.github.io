@@ -4,6 +4,7 @@ import seatHeatersImg from '../assets/Seat-Heaters.jpg';
 import armCortexImg from '../assets/arm-cortex-m.jpg';
 import layoutScreenshot from '../assets/Layout_Screenshot.png';
 import doorLockImg from '../assets/Door-Lock-System.jpg';
+import StopWatch from '../assets/Dual-Mode-Stopwatch.jpg';
 
 export default function ElectricalProjects() {
   const { ref: headerRef, isVisible: headerVisible } = useScrollAnimation();
@@ -85,6 +86,29 @@ export default function ElectricalProjects() {
   ],
   image: doorLockImg,
   github: "#",
+    },
+    {
+     title: "Dual-Mode Stopwatch (ATmega32)",
+overview: "Designed and implemented a dual-mode stopwatch system on ATmega32 featuring both count-up (stopwatch) and count-down (timer) modes with real-time display, manual time adjustment, and alarm triggering at timeout.",
+tech: [
+  "AVR ATmega32",
+  "Embedded C",
+  "Proteus",
+  "Timers",
+  "External Interrupts",
+  "Eclipse"
+],
+highlights: [
+  "Implemented two operating modes: Count-Up (stopwatch) and Count-Down (timer), switchable via push button.",
+  "Designed a 6-digit multiplexed 7-segment display interface for real-time HH:MM:SS visualization.",
+  "Configured Timer1 in CTC mode to generate a precise 1-second interrupt for time updates.",
+  "Implemented pause/resume/reset control using external interrupts: INT1 (pause), INT2 (resume), INT0 (reset).",
+  "Developed manual time adjustment (hours/minutes/seconds) while the system is paused using dedicated buttons.",
+  "Integrated LED mode indicators (count-up vs count-down) and a buzzer alarm that activates when countdown reaches 00:00:00.",
+  "Built and verified the full design using Proteus simulation including the circuit, display multiplexing, and button interactions."
+],
+  image: StopWatch,
+  github: "https://github.com/malikanas553/Dual-Mode-Stopwatch",
     }
   ];
 
