@@ -55,7 +55,6 @@ export default function Hero() {
          
             <div className="fade-in-up" style={{ animationDelay: '0.6s' }}>
             <p className="text-slate-400 mb-8">
-              📍 Cairo, Egypt
             </p>
           </div>
      
@@ -67,8 +66,8 @@ export default function Hero() {
               </Button>
             </div>
             <div className="hover-lift">
-              <Button href="#" variant="secondary">
-                Download Resume
+              <Button href="https://drive.google.com/file/d/1wKIAXLuPWBys5PHI5AhRze5xdtktoXh0/view?usp=sharing" variant="secondary">
+                View Resume
               </Button>
             </div>
           </div>
