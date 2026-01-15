@@ -64,7 +64,7 @@ export default function ElectricalProjects() {
     "Applied best practices in PCB design including component placement, signal integrity, and manufacturability considerations."
   ],
   image: layoutScreenshot,
-  github: "#",
+  github: "https://github.com/malikanas553/Arduino-Motor-Shield",
     },
     {
       title: "Door Locker Security System (ATmega32)",
