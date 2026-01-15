@@ -62,7 +62,7 @@ export default function Hero() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center fade-in-up" style={{ animationDelay: '0.8s' }}>
             <div className="hover-lift">
               <Button onClick={scrollToProjects} variant="primary">
-                View My Projects
+                My Projects
               </Button>
             </div>
             <div className="hover-lift">
