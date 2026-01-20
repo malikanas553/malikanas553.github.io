@@ -85,7 +85,7 @@ export default function ElectricalProjects() {
     "Simulated and verified the complete system using Proteus before hardware deployment."
   ],
   image: doorLockImg,
-  github: "#",
+  github: "https://github.com/malikanas553/Door-Lock-Security-System",
     },
     {
      title: "Dual-Mode Stopwatch (ATmega32)",
