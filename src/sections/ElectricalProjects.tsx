@@ -27,7 +27,7 @@ export default function ElectricalProjects() {
     "Ensured real-time performance, task synchronization, and system stability under embedded constraints"
   ],
   image: seatHeatersImg,
-  github: "#",
+  github: "https://github.com/malikanas553/Seat-Heat-Control-System",
     },
     {
       title: "SysTick Timer and NVIC Drivers (TM4C)",
