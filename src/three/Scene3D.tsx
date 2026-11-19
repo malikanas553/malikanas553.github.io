@@ -4,7 +4,22 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { Project } from '../data/projects';
-import { BoardScene, COPPER, PORT_POS, SIGNAL, boardSpin, clamp01, ease, hoverState, toWorld, useChipTarget } from './Board3D';
+import {
+  BoardScene,
+  CABLE_CURVE,
+  COMPUTER_POS,
+  COPPER,
+  Cable,
+  SIGNAL,
+  boardAngle,
+  boardSpin,
+  clamp01,
+  ease,
+  hoverState,
+  packetU,
+  toWorld,
+  useChipTarget,
+} from './Board3D';
 import { ComputerScene, SCREEN_H, SCREEN_W, SCREEN_Y } from './Computer';
 import { theme } from '../theme';
 
@@ -22,15 +37,28 @@ const portraitHome = (aspect: number) => {
   return new THREE.Vector3(0, d * Math.cos(polar), d * Math.sin(polar));
 };
 const ORIGIN = new THREE.Vector3(0, 0, 0);
-const DIVE = PORT_POS.clone().add(new THREE.Vector3(-1.1, 1.3, 0.2));
-const FAR = new THREE.Vector3(0, 6, 15);
+
+/* ---- the camera's ride along the cable (all in board-local space, then toWorld) ---- */
+const UP = new THREE.Vector3(0, 1, 0);
+/** Chase camera: above and behind the packet, looking a little ahead along the cable. */
+function chase(u: number) {
+  const at = CABLE_CURVE.getPointAt(clamp01(u));
+  const tangent = CABLE_CURVE.getTangentAt(clamp01(u)).setY(0).normalize();
+  const pos = at.clone().addScaledVector(tangent, -2.6).addScaledVector(UP, 1.6);
+  const look = CABLE_CURVE.getPointAt(clamp01(u + 0.08));
+  return { pos, look };
+}
+/** Waypoint beside the monitor so the swing from the cable's end to the screen never passes through it. */
+const SWING = COMPUTER_POS.clone().add(new THREE.Vector3(-4.6, 3.0, 2.2));
+const bezier = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, t: number) =>
+  a.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(b, 2 * (1 - t) * t).addScaledVector(c, t * t);
 const FOV = 40;
-const DURATION = 1.6; // seconds, whole board -> computer sequence
+const DURATION = 3.2; // seconds, board -> cable -> computer
 
 const touchDevice = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Camera framing the monitor; on wide screens the monitor sits left so the details card fits on the right. */
+/** Camera framing the monitor (board-local, monitor at COMPUTER_POS); on wide screens the monitor sits left so the details card fits on the right. */
 function monitorView(aspect: number, wide: boolean) {
   const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
   const frac = wide ? 0.64 : 1; // share of the viewport width given to the monitor
@@ -41,8 +69,8 @@ function monitorView(aspect: number, wide: boolean) {
   const offsetX = wide ? (0.5 - frac / 2) * visibleW : 0;
   const yShift = 0.15; // sit the monitor a little low, under the overlay title
   return {
-    pos: new THREE.Vector3(offsetX, SCREEN_Y + 0.15 + yShift, d),
-    target: new THREE.Vector3(offsetX, SCREEN_Y + yShift, 0),
+    pos: new THREE.Vector3(offsetX, SCREEN_Y + 0.15 + yShift, d).add(COMPUTER_POS),
+    target: new THREE.Vector3(offsetX, SCREEN_Y + yShift, 0).add(COMPUTER_POS),
   };
 }
 
@@ -63,7 +91,7 @@ function Rig({
   const controls = useRef<OrbitControlsImpl>(null);
   const interacted = useRef(false);
   const stage = useRef<Stage>('board');
-  const from = useRef({ pos: HOME.clone(), target: ORIGIN.clone(), port: PORT_POS.clone(), dive: DIVE.clone() });
+  const from = useRef({ pos: HOME.clone(), target: ORIGIN.clone() });
   const touch = touchDevice();
   const reduced = reducedMotion();
   // match the CSS `lg` breakpoint (window width incl. scrollbar), not the canvas width
@@ -88,15 +116,12 @@ function Rig({
   }, [touch, gl]);
   const view = monitorView(size.width / size.height, wide);
 
-  // Remember where the camera is when a dive starts, so it flies from the user's current angle.
+  // Remember where the camera is when the ride starts, so it leaves from the user's current angle.
   useEffect(() => {
-    // The port's world position depends on how the board is turned (portrait / swiped).
-    const port = toWorld(PORT_POS);
-    const dive = toWorld(DIVE);
     if (mode === 'computer' && progress.current < 0.01 && controls.current) {
-      from.current = { pos: camera.position.clone(), target: controls.current.target.clone(), port, dive };
+      from.current = { pos: camera.position.clone(), target: controls.current.target.clone() };
     } else if (mode === 'board') {
-      from.current = { pos: home.clone(), target: ORIGIN.clone(), port, dive };
+      from.current = { pos: home.clone(), target: ORIGIN.clone() };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, camera, progress]);
@@ -113,8 +138,8 @@ function Rig({
   // Re-frame the monitor when the window is resized while it's showing.
   useEffect(() => {
     if (stage.current === 'computer' && progress.current >= 0.999 && controls.current) {
-      camera.position.copy(view.pos);
-      controls.current.target.copy(view.target);
+      camera.position.copy(toWorld(view.pos));
+      controls.current.target.copy(toWorld(view.target));
       controls.current.update();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,16 +163,26 @@ function Rig({
     c.enabled = !moving;
 
     if (moving || (p >= 0.9999 && prev < 0.9999) || (p <= 0.0001 && prev > 0.0001)) {
-      const target = new THREE.Vector3();
-      if (p < 0.5) {
-        const t = ease(clamp01(p / 0.5));
-        camera.position.lerpVectors(from.current.pos, from.current.dive, t);
-        target.lerpVectors(from.current.target, from.current.port, t);
+      // 0 -> 0.15: board view to the cable start; 0.15 -> 0.8: ride the cable behind the packet;
+      // 0.8 -> 1: swing around to the front of the monitor. Going back plays the same path in reverse.
+      let pos: THREE.Vector3;
+      let target: THREE.Vector3;
+      if (p < 0.15) {
+        const t = ease(p / 0.15);
+        const c0 = chase(0);
+        pos = from.current.pos.clone().lerp(toWorld(c0.pos), t);
+        target = from.current.target.clone().lerp(toWorld(c0.look), t);
+      } else if (p < 0.8) {
+        const c1 = chase(packetU(p));
+        pos = toWorld(c1.pos);
+        target = toWorld(c1.look);
       } else {
-        const t = ease(clamp01((p - 0.5) / 0.5));
-        camera.position.lerpVectors(FAR, view.pos, t);
-        target.lerpVectors(view.target.clone().setY(SCREEN_Y - 2), view.target, t);
+        const t = ease((p - 0.8) / 0.2);
+        const end = chase(1);
+        pos = toWorld(bezier(end.pos, SWING, view.pos, t));
+        target = toWorld(end.look.clone().lerp(view.target, t));
       }
+      camera.position.copy(pos);
       camera.lookAt(target);
       c.target.copy(target);
       if (!moving) c.update();
@@ -184,8 +219,8 @@ function Rig({
       maxDistance={board ? Math.max(16, home.length() + 2) : 40}
       minPolarAngle={board ? 0.25 : Math.PI / 2 - 0.25}
       maxPolarAngle={board ? 1.2 : Math.PI / 2 + 0.12}
-      minAzimuthAngle={board ? -Infinity : -0.35}
-      maxAzimuthAngle={board ? Infinity : 0.35}
+      minAzimuthAngle={board ? -Infinity : boardAngle() - 0.35}
+      maxAzimuthAngle={board ? Infinity : boardAngle() + 0.35}
     />
   );
 }
@@ -236,6 +271,46 @@ function SwipeSpin({ active }: { active: boolean }) {
   return null;
 }
 
+/** Board, cable and computer share one group, so portrait / swipe rotation turns the whole setup together. */
+function World({
+  mode,
+  progress,
+  stage,
+  selected,
+  onSelect,
+  onWeb,
+  sites,
+  activeSite,
+  onTab,
+}: {
+  mode: Mode;
+  progress: MutableRefObject<number>;
+  stage: Stage;
+  selected: Project | null;
+  onSelect: (p: Project | null) => void;
+  onWeb: () => void;
+  sites: Project[];
+  activeSite: string;
+  onTab: (id: string) => void;
+}) {
+  const spin = useRef<THREE.Group>(null);
+  const { size } = useThree();
+  boardSpin.base = size.width / size.height < 0.9 ? -Math.PI / 2 : 0;
+  useFrame((_, dt) => {
+    boardSpin.yaw = THREE.MathUtils.damp(boardSpin.yaw, boardSpin.target, 8, dt);
+    if (spin.current) spin.current.rotation.y = boardAngle();
+  });
+  return (
+    <group ref={spin}>
+      <BoardScene progress={progress} selected={selected} onSelect={onSelect} onWeb={onWeb} labels={stage === 'board' && mode === 'board'} />
+      <Cable progress={progress} />
+      <group position={COMPUTER_POS}>
+        <ComputerScene progress={progress} sites={sites} activeId={activeSite} onTab={onTab} />
+      </group>
+    </group>
+  );
+}
+
 export default function Scene3D({
   mode,
   selected,
@@ -262,17 +337,23 @@ export default function Scene3D({
   return (
     <Canvas dpr={[1, 2]} camera={{ position: HOME.toArray(), fov: FOV }} onPointerMissed={() => onSelect(null)} gl={{ antialias: true }}>
       <color attach="background" args={[theme.page]} />
-      <fog attach="fog" args={[theme.page, 18, 45]} />
+      <fog attach="fog" args={[theme.page, 22, 60]} />
       <ambientLight intensity={0.5} />
       <directionalLight position={[5, 10, 6]} intensity={1.4} />
       <pointLight position={[-6, 4, -3]} intensity={30} color={SIGNAL} />
       <pointLight position={[6, 3, 4]} intensity={25} color={COPPER} />
 
-      {stage === 'board' ? (
-        <BoardScene progress={progress} selected={selected} onSelect={onSelect} onWeb={onWeb} />
-      ) : (
-        <ComputerScene progress={progress} sites={sites} activeId={activeSite} onTab={onTab} />
-      )}
+      <World
+        mode={mode}
+        progress={progress}
+        stage={stage}
+        selected={selected}
+        onSelect={onSelect}
+        onWeb={onWeb}
+        sites={sites}
+        activeSite={activeSite}
+        onTab={onTab}
+      />
 
       <SwipeSpin active={stage === 'board' && mode === 'board'} />
       <Rig

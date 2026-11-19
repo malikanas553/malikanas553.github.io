@@ -83,7 +83,6 @@ function SiteCard({ p }: { p: Project }) {
 export default function ThreeApp() {
   const [mode, setMode] = useState<Mode>('board');
   const [stage, setStage] = useState<Stage>('board');
-  const [flashKey, setFlashKey] = useState(0);
   const [selected, setSelected] = useState<Project | null>(null);
   const [activeSite, setActiveSite] = useState(SITES[0]?.id ?? '');
 
@@ -93,10 +92,7 @@ export default function ThreeApp() {
     setMode('computer');
   };
   const goBoard = () => setMode('board');
-  const onStage = (s: Stage) => {
-    setStage(s);
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setFlashKey((k) => k + 1);
-  };
+  const onStage = (s: Stage) => setStage(s);
 
   const site = SITES.find((s) => s.id === activeSite) ?? SITES[0];
   const atComputer = stage === 'computer';
@@ -116,19 +112,6 @@ export default function ThreeApp() {
             onStage={onStage}
           />
         </Suspense>
-
-        {/* signal flash covering the cut between board and computer */}
-        <AnimatePresence>
-          {flashKey > 0 && (
-            <motion.div
-              key={flashKey}
-              className="pointer-events-none absolute inset-0 z-[15] bg-signal"
-              initial={{ opacity: 0.85 }}
-              animate={{ opacity: 0 }}
-              transition={{ duration: 0.55, ease: 'easeOut' }}
-            />
-          )}
-        </AnimatePresence>
 
         {/* overlay UI */}
         <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between p-4 sm:p-6">

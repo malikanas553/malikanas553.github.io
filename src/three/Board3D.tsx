@@ -12,6 +12,32 @@ const TOP = 0.11; // board surface height
 /** Where the /web connector sits on the board edge (the camera dives here). */
 export const PORT_POS = new THREE.Vector3(6.15, TOP, 0);
 
+/** Where the desk computer stands, in board-local coordinates (beside the board, past the /web port). */
+export const COMPUTER_POS = new THREE.Vector3(18, 0, 0);
+
+/** The cable from the /web port, off the board edge, across the gap, up onto the desk and into the monitor stand. */
+export const CABLE_CURVE = new THREE.CatmullRomCurve3(
+  [
+    [6.72, 0.31, 0],
+    [7.4, 0.3, 0],
+    [8.2, -0.3, 0],
+    [9.5, -1.15, -0.3],
+    [11.5, -1.3, -0.9],
+    [13.1, -0.7, -1.75],
+    [13.5, 0.06, -1.5],
+    [15.5, 0.06, -1.2],
+    [17.2, 0.07, -0.9],
+    [17.8, 0.3, -0.7],
+    [18, 0.55, -0.64],
+  ].map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+  false,
+  'catmullrom',
+  0.4,
+);
+
+/** Where the data packet is along the cable for a given transition progress (shared with the camera). */
+export const packetU = (p: number) => ease(clamp01((p - 0.15) / 0.65));
+
 /** Board orientation, shared render-free with the camera rig.
  *  base: -90° on portrait screens (board stands upright, /web port at the bottom)
  *  yaw/target: extra spin from a horizontal finger swipe on phones. */
@@ -104,7 +130,7 @@ export function Pins({ w, d, count }: { w: number; d: number; count: number }) {
   );
 }
 
-function Chip({ item, selected, onSelect, df }: { item: Placed; selected: boolean; onSelect: (p: Project) => void; df: number }) {
+function Chip({ item, selected, onSelect, df, labels }: { item: Placed; selected: boolean; onSelect: (p: Project) => void; df: number; labels: boolean }) {
   const group = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
   const lift = hover || selected ? 0.22 : 0;
@@ -143,12 +169,12 @@ function Chip({ item, selected, onSelect, df }: { item: Placed; selected: boolea
         <meshBasicMaterial color={theme.chipMark} />
       </mesh>
       <Pins w={0.95} d={0.7} count={4} />
-      <Html zIndexRange={[5, 0]} position={[0, 0.1, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
+      {labels && <Html zIndexRange={[5, 0]} position={[0, 0.1, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
         <div className="select-none whitespace-nowrap text-center font-mono text-[13px] font-bold" style={{ color: glow ? SIGNAL : COPPER }}>
           {item.p.ref}
         </div>
-      </Html>
-      {glow && (
+      </Html>}
+      {labels && glow && (
         <Html zIndexRange={[5, 0]} position={[0, 0.55, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
           <div className="whitespace-nowrap rounded border border-signal/60 bg-board/90 px-2 py-1 font-mono text-[12px] text-silk">{item.p.title}</div>
         </Html>
@@ -157,7 +183,7 @@ function Chip({ item, selected, onSelect, df }: { item: Placed; selected: boolea
   );
 }
 
-function MCU({ df }: { df: number }) {
+function MCU({ df, labels }: { df: number; labels: boolean }) {
   const ref = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     const m = ref.current?.material as THREE.MeshStandardMaterial | undefined;
@@ -169,18 +195,20 @@ function MCU({ df }: { df: number }) {
         <meshStandardMaterial color={theme.mcu} roughness={0.45} emissive={SIGNAL} emissiveIntensity={0.15} />
       </RoundedBox>
       <Pins w={1.5} d={1.5} count={7} />
-      <Html zIndexRange={[5, 0]} position={[0, 0.14, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
-        <div className="select-none text-center font-mono">
-          <div className="text-[16px] font-bold text-silk">MB-2026</div>
-          <div className="text-[9px] text-silk-mute">EMBEDDED + WEB</div>
-        </div>
-      </Html>
+      {labels && (
+        <Html zIndexRange={[5, 0]} position={[0, 0.14, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
+          <div className="select-none text-center font-mono">
+            <div className="text-[16px] font-bold text-silk">MB-2026</div>
+            <div className="text-[9px] text-silk-mute">EMBEDDED + WEB</div>
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
 
 /** The /web connector: click it to leave the board for the computer. */
-function WebPort({ onWeb, speed, df }: { onWeb: () => void; speed: MutableRefObject<number>; df: number }) {
+function WebPort({ onWeb, speed, df, labels }: { onWeb: () => void; speed: MutableRefObject<number>; df: number; labels: boolean }) {
   const ring = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);
   useFrame(({ clock }) => {
@@ -224,11 +252,11 @@ function WebPort({ onWeb, speed, df }: { onWeb: () => void; speed: MutableRefObj
           <ringGeometry args={[0.85, 1.0, 40]} />
           <meshBasicMaterial color={SIGNAL} transparent opacity={0.6} toneMapped={false} />
         </mesh>
-        <Html zIndexRange={[5, 0]} position={[0, 0.65, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
+        {labels && <Html zIndexRange={[5, 0]} position={[0, 0.65, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
           <div className={`whitespace-nowrap rounded border px-2 py-1 font-mono text-[13px] font-bold ${hover ? 'border-signal bg-signal text-board' : 'border-signal/60 bg-board/90 text-signal'}`}>
             /web ⇢
           </div>
-        </Html>
+        </Html>}
       </group>
     </group>
   );
@@ -275,21 +303,20 @@ export function BoardScene({
   selected,
   onSelect,
   onWeb,
+  labels,
 }: {
   progress: MutableRefObject<number>;
   selected: Project | null;
   onSelect: (p: Project) => void;
   onWeb: () => void;
+  labels: boolean;
 }) {
   const layout = useLayout();
-  const group = useRef<THREE.Group>(null);
-  const spin = useRef<THREE.Group>(null);
   const portSpeed = useRef(0.5);
   const { size } = useThree();
   const portrait = size.width / size.height < 0.9;
   // Labels: phones view the board from further away, so scale the HTML labels up to stay readable.
   const df = portrait ? 24 : 7;
-  boardSpin.base = portrait ? -Math.PI / 2 : 0;
 
   useEffect(
     () => () => {
@@ -299,29 +326,79 @@ export function BoardScene({
     [],
   );
 
-  useFrame((_, dt) => {
-    boardSpin.yaw = THREE.MathUtils.damp(boardSpin.yaw, boardSpin.target, 8, dt);
-    if (spin.current) spin.current.rotation.y = boardAngle();
-    const p = progress.current;
-    // signals rush toward the port, then the board sinks away
-    portSpeed.current = 0.5 + p * 6;
-    if (group.current) group.current.position.y = -ease(clamp01((p - 0.25) / 0.25)) * 2.5;
+  useFrame(() => {
+    // signals rush toward the port as the transition starts
+    portSpeed.current = 0.5 + progress.current * 6;
   });
 
   return (
-    <group ref={group}>
-      <group ref={spin}>
-        <PCB />
-        <MCU df={portrait ? 12 : df} />
-        <WebPort onWeb={onWeb} speed={portSpeed} df={df} />
-        {layout.map((item, i) => (
-          <group key={item.p.id}>
-            <Line points={item.path} color={COPPER} lineWidth={2.2} />
-            <Pulse path={item.path} offset={i / layout.length} />
-            <Chip item={item} selected={selected?.id === item.p.id} onSelect={onSelect} df={df} />
-          </group>
-        ))}
-      </group>
+    <group>
+      <PCB />
+      <MCU df={portrait ? 12 : df} labels={labels} />
+      <WebPort onWeb={onWeb} speed={portSpeed} df={df} labels={labels} />
+      {layout.map((item, i) => (
+        <group key={item.p.id}>
+          <Line points={item.path} color={COPPER} lineWidth={2.2} />
+          <Pulse path={item.path} offset={i / layout.length} />
+          <Chip item={item} selected={selected?.id === item.p.id} onSelect={onSelect} df={df} labels={labels} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** The data packet: a bright head with a fading trail, riding the cable during the transition. */
+function DataPacket({ progress }: { progress: MutableRefObject<number> }) {
+  const group = useRef<THREE.Group>(null);
+  const last = useRef(0);
+  useFrame(() => {
+    const g = group.current;
+    if (!g) return;
+    const p = progress.current;
+    const u = packetU(p);
+    // the trail always sits behind the head, whichever way the packet is travelling
+    const dir = p >= last.current ? 1 : -1;
+    last.current = p;
+    g.visible = p > 0.12 && p < 0.86;
+    g.children.forEach((m, i) => {
+      if (m.type === 'Mesh') m.position.copy(CABLE_CURVE.getPointAt(clamp01(u - dir * i * 0.012)));
+      else m.position.copy(CABLE_CURVE.getPointAt(u));
+    });
+  });
+  return (
+    <group ref={group} visible={false}>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <mesh key={i} scale={1 - i * 0.14}>
+          <sphereGeometry args={[0.17, 16, 16]} />
+          <meshBasicMaterial color={SIGNAL} transparent opacity={1 - i * 0.16} toneMapped={false} />
+        </mesh>
+      ))}
+      <pointLight color={SIGNAL} intensity={6} distance={4} />
+    </group>
+  );
+}
+
+/** The physical cable between the board's /web port and the computer. */
+export function Cable({ progress }: { progress: MutableRefObject<number> }) {
+  const geo = useMemo(() => new THREE.TubeGeometry(CABLE_CURVE, 160, 0.075, 10, false), []);
+  const pts = useMemo(() => CABLE_CURVE.getSpacedPoints(80), []);
+  const ends = useMemo(() => [CABLE_CURVE.getPointAt(0), CABLE_CURVE.getPointAt(1)], []);
+  return (
+    <group>
+      <mesh geometry={geo}>
+        <meshStandardMaterial color={theme.cable} roughness={0.55} metalness={0.2} />
+      </mesh>
+      {/* plugs at both ends */}
+      {ends.map((v, i) => (
+        <mesh key={i} position={v}>
+          <boxGeometry args={[0.32, 0.22, 0.26]} />
+          <meshStandardMaterial color={theme.metal} metalness={0.85} roughness={0.3} />
+        </mesh>
+      ))}
+      {/* idle signal trickling along the cable */}
+      <Pulse path={pts} offset={0} speed={0.18} size={0.06} />
+      <Pulse path={pts} offset={0.5} speed={0.18} size={0.06} />
+      <DataPacket progress={progress} />
     </group>
   );
 }

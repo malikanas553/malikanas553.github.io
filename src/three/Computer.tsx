@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html, Line, RoundedBox } from '@react-three/drei';
+import { Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Project } from '../data/projects';
-import { COPPER, Pins, SIGNAL, clamp01, ease } from './Board3D';
+import { COPPER, SIGNAL, clamp01, ease } from './Board3D';
 import { theme } from '../theme';
 
 /* World-space layout of the screen. The browser is a 1280x800 DOM element;
@@ -141,30 +141,6 @@ function Keyboard() {
   );
 }
 
-/** A tiny dev board on the desk, cabled to the monitor: where we just came from. */
-function DevBoard() {
-  const cable = useMemo(
-    () => new THREE.CatmullRomCurve3([new THREE.Vector3(-3.0, 0.08, 1.0), new THREE.Vector3(-2.2, 0.05, 0.2), new THREE.Vector3(-0.9, 0.05, -0.35), new THREE.Vector3(-0.45, 0.4, -0.5)]).getPoints(30),
-    [],
-  );
-  return (
-    <group>
-      <group position={[-3.45, 0.06, 1.15]} rotation={[0, 0.35, 0]}>
-        <RoundedBox args={[1.3, 0.06, 0.85]} radius={0.03} smoothness={2}>
-          <meshStandardMaterial color={theme.board3d} roughness={0.6} />
-        </RoundedBox>
-        <group position={[0, 0.08, 0]} scale={0.45}>
-          <RoundedBox args={[1.0, 0.18, 1.0]} radius={0.03} smoothness={2}>
-            <meshStandardMaterial color={theme.mcu} emissive={SIGNAL} emissiveIntensity={0.25} />
-          </RoundedBox>
-          <Pins w={1} d={1} count={5} />
-        </group>
-      </group>
-      <Line points={cable} color={theme.cable} lineWidth={5} />
-    </group>
-  );
-}
-
 export function ComputerScene({
   progress,
   sites,
@@ -176,36 +152,26 @@ export function ComputerScene({
   activeId: string;
   onTab: (id: string) => void;
 }) {
-  const desk = useRef<THREE.Group>(null);
-  const monitor = useRef<THREE.Group>(null);
-  const kb = useRef<THREE.Group>(null);
   const screenWrap = useRef<HTMLDivElement>(null);
   const glow = useRef<THREE.PointLight>(null);
+  const panel = useRef<THREE.MeshBasicMaterial>(null);
   const [ready, setReady] = useState(false);
 
-  // Parts drop in one after another as progress goes 0.55 -> 1.
+  // The screen powers on as the data packet arrives through the cable (progress 0.8 -> 1),
+  // and powers off again as soon as it heads back.
   useFrame(() => {
-    const a = clamp01((progress.current - 0.55) / 0.45);
-    const part = (start: number) => ease(clamp01((a - start) / 0.45));
-    const set = (g: THREE.Group | null, t: number, drop: number) => {
-      if (!g) return;
-      g.position.y = (1 - t) * drop;
-      g.scale.setScalar(0.85 + 0.15 * t);
-      g.visible = t > 0.001;
-    };
-    set(desk.current, part(0), -1.5);
-    set(monitor.current, part(0.15), 3);
-    set(kb.current, part(0.35), 2);
-    const s = part(0.55);
-    if (screenWrap.current) screenWrap.current.style.opacity = String(s);
+    const s = ease(clamp01((progress.current - 0.8) / 0.2));
+    if (screenWrap.current) screenWrap.current.style.opacity = String(clamp01((s - 0.35) / 0.65));
     if (glow.current) glow.current.intensity = 40 * s;
+    if (panel.current) panel.current.color.setRGB(0.05 * s, 0.1 * s, 0.2 * s);
     if (s >= 1 !== ready) setReady(s >= 1);
   });
 
   return (
     <group>
       <pointLight ref={glow} position={[0, SCREEN_Y, -1.4]} color={SIGNAL} intensity={0} distance={9} />
-      <group ref={desk}>
+      <pointLight position={[4, 4, 4]} color={COPPER} intensity={18} distance={14} />
+      <group>
         <RoundedBox args={[10, 0.16, 4.4]} radius={0.05} smoothness={3} position={[0, -0.08, 0.6]}>
           <meshStandardMaterial color={theme.desk} roughness={0.75} />
         </RoundedBox>
@@ -213,7 +179,6 @@ export function ComputerScene({
           <boxGeometry args={[10, 0.02, 0.03]} />
           <meshStandardMaterial color={COPPER} metalness={0.8} roughness={0.3} />
         </mesh>
-        <DevBoard />
         {/* mouse */}
         <mesh position={[2.35, 0.07, 1.5]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 1.6]}>
           <capsuleGeometry args={[0.12, 0.12, 6, 12]} />
@@ -221,7 +186,7 @@ export function ComputerScene({
         </mesh>
       </group>
 
-      <group ref={monitor}>
+      <group>
         {/* stand */}
         <RoundedBox args={[1.6, 0.07, 1.0]} radius={0.03} smoothness={2} position={[0, 0.035, -0.45]}>
           <meshStandardMaterial color={theme.metal} metalness={0.85} roughness={0.3} />
@@ -239,18 +204,16 @@ export function ComputerScene({
         </mesh>
         <mesh position={[0, SCREEN_Y, -0.012]}>
           <planeGeometry args={[SCREEN_W, SCREEN_H]} />
-          <meshBasicMaterial color="#000000" />
+          <meshBasicMaterial ref={panel} color="#000000" toneMapped={false} />
         </mesh>
-        <Html transform position={[0, SCREEN_Y, -0.005]} distanceFactor={DF} zIndexRange={[5, 0]}>
-          <div ref={screenWrap} style={{ opacity: 0 }}>
+        <Html transform position={[0, SCREEN_Y, -0.005]} distanceFactor={DF} zIndexRange={[5, 0]} pointerEvents={ready ? 'auto' : 'none'}>
+          <div ref={screenWrap} style={{ opacity: 0, pointerEvents: ready ? 'auto' : 'none' }}>
             <BrowserChrome sites={sites} activeId={activeId} onTab={onTab} ready={ready} />
           </div>
         </Html>
       </group>
 
-      <group ref={kb}>
-        <Keyboard />
-      </group>
+      <Keyboard />
     </group>
   );
 }
