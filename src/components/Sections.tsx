@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useInView } from 'framer-motion';
 import { awards, profile, skills, timeline, type Role } from '../data/profile';
 import { projects, type Project } from '../data/projects';
 import { Reveal, SectionHead } from './Bits';
@@ -356,35 +357,165 @@ export function WaveTimeline() {
           </div>
         </Reveal>
 
-        <Reveal className="mt-14">
-          <p className="silk-label mb-4">self-test results</p>
-          <ul className="overflow-hidden rounded-md border border-board-line bg-terminal font-mono text-sm">
-            {awards.map((a) => (
-              <li key={a.date + a.title} className="flex flex-col gap-1 border-b border-board-line/60 px-4 py-3 last:border-0 sm:flex-row sm:items-center sm:gap-4">
-                <span className="text-signal">[PASS]</span>
-                <span className="text-silk-mute sm:w-24">{a.date}</span>
-                <span className="text-silk">{a.title}</span>
-              </li>
-            ))}
-          </ul>
-        </Reveal>
+        <TestBench />
       </div>
     </section>
   );
 }
 
-/* ---------------- Contact as a serial terminal ---------------- */
+/* ---------------- Achievements on a test bench ---------------- */
+function TestBench() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: '-120px' });
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [done, setDone] = useState(0);
+
+  // run the tests one after another once the bench scrolls into view
+  useEffect(() => {
+    if (!inView) return;
+    if (reduced) {
+      setDone(awards.length);
+      return;
+    }
+    if (done >= awards.length) return;
+    const t = setTimeout(() => setDone((d) => d + 1), done === 0 ? 300 : 550);
+    return () => clearTimeout(t);
+  }, [inView, done, reduced]);
+
+  return (
+    <div ref={ref} className="mt-14">
+      <div className="mb-4 flex items-center justify-between">
+        <p className="silk-label">self-test · achievements</p>
+        <p className={`font-mono text-[11px] ${done === awards.length ? 'text-ok' : 'text-silk-mute'}`}>
+          {done}/{awards.length} passed
+        </p>
+      </div>
+      <ul className="overflow-hidden rounded-md border border-board-line bg-terminal font-mono text-sm">
+        {awards.map((a, i) => {
+          const state = i < done ? 'pass' : i === done && inView ? 'run' : 'idle';
+          return (
+            <li key={a.date + a.title} className="flex items-start gap-3 border-b border-board-line/60 px-4 py-3 last:border-0 sm:items-center sm:gap-4">
+              <span
+                className={`mt-1 h-3 w-3 shrink-0 rounded-full border transition-all duration-300 sm:mt-0 ${
+                  state === 'pass'
+                    ? 'border-ok bg-ok shadow-[0_0_10px_rgba(61,220,132,0.9)]'
+                    : state === 'run'
+                      ? 'animate-pulse border-copper bg-copper/60'
+                      : 'border-board-line bg-board-2'
+                }`}
+                aria-hidden
+              />
+              <span className={`w-14 shrink-0 ${state === 'pass' ? 'text-ok' : state === 'run' ? 'text-copper' : 'text-silk-mute'}`}>
+                {state === 'pass' ? '[PASS]' : state === 'run' ? '[RUN ]' : '[ -- ]'}
+              </span>
+              <span className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
+                {a.date && <span className="text-silk-mute sm:w-20">{a.date}</span>}
+                <span className={state === 'pass' ? 'text-silk' : 'text-silk-mute'}>{a.title}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/* ---------------- Contact as a working serial terminal ---------------- */
+type Line = { kind: 'cmd' | 'out' | 'err'; text: string; href?: string };
+
+const QUICK = ['help', 'about', 'projects', 'email', 'cv', 'linkedin', 'github'];
+const BANNER: Line[] = [
+  { kind: 'out', text: 'MB-2026 serial console · 115200 8N1' },
+  { kind: 'out', text: 'type `help`, or tap a command below.' },
+];
+
+function run(raw: string): Line[] | 'clear' {
+  const cmd = raw.trim().toLowerCase().replace(/^\.\//, '');
+  const link = (text: string, href: string): Line => ({ kind: 'out', text, href });
+  switch (cmd) {
+    case '':
+      return [];
+    case 'help':
+      return [
+        { kind: 'out', text: 'about      who I am' },
+        { kind: 'out', text: 'projects   everything on the board' },
+        { kind: 'out', text: 'email      write to me' },
+        { kind: 'out', text: 'cv         open my CV' },
+        { kind: 'out', text: 'linkedin   connect' },
+        { kind: 'out', text: 'github     read the code' },
+        { kind: 'out', text: 'clear      clear the screen' },
+      ];
+    case 'about':
+    case 'whoami':
+      return [{ kind: 'out', text: `${profile.name} · ${profile.role}` }, ...profile.about.map((t) => ({ kind: 'out' as const, text: t }))];
+    case 'projects':
+    case 'ls':
+      return projects.map((p) => (p.repo || p.live ? link(`${p.ref.padEnd(4)} ${p.title}`, (p.live ?? p.repo)!) : { kind: 'out' as const, text: `${p.ref.padEnd(4)} ${p.title}` }));
+    case 'email':
+    case 'contact':
+    case 'hire':
+      return [link(`→ ${profile.email}`, `mailto:${profile.email}`)];
+    case 'cv':
+    case 'resume':
+    case 'cat cv.pdf':
+      return [link('→ open CV', profile.cv)];
+    case 'linkedin':
+      return [link('→ linkedin.com/in/malik-babiker', profile.linkedin)];
+    case 'github':
+      return [link('→ github.com/malikanas553', profile.github)];
+    case 'clear':
+    case 'cls':
+      return 'clear';
+    default:
+      return [{ kind: 'err', text: `command not found: ${raw.trim()} · try \`help\`` }];
+  }
+}
+
 export function TerminalContact() {
-  const rows = [
-    { cmd: 'contact --email', out: profile.email, href: `mailto:${profile.email}` },
-    { cmd: 'contact --linkedin', out: 'linkedin.com/in/malik-babiker', href: profile.linkedin },
-    { cmd: 'contact --github', out: 'github.com/malikanas553', href: profile.github },
-    { cmd: 'cat cv.pdf', out: 'open résumé', href: profile.cv },
-  ];
+  const [lines, setLines] = useState<Line[]>(BANNER);
+  const [input, setInput] = useState('');
+  const [history, setHistory] = useState<string[]>([]);
+  const [hIdx, setHIdx] = useState(-1);
+  const screen = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = screen.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lines]);
+
+  const exec = (raw: string) => {
+    const out = run(raw);
+    if (out === 'clear') setLines([]);
+    else setLines((l) => [...l, { kind: 'cmd', text: raw }, ...out]);
+    if (raw.trim()) setHistory((h) => [raw, ...h].slice(0, 30));
+    setHIdx(-1);
+    setInput('');
+  };
+
+  const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowUp' && history.length) {
+      e.preventDefault();
+      const i = Math.min(hIdx + 1, history.length - 1);
+      setHIdx(i);
+      setInput(history[i]);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const i = hIdx - 1;
+      setHIdx(Math.max(-1, i));
+      setInput(i >= 0 ? history[i] : '');
+    }
+  };
+
+  const prompt = (
+    <>
+      <span className="text-signal">malik@board</span>:<span className="text-copper">~</span>$
+    </>
+  );
+
   return (
     <section id="contact" className="scroll-mt-20 py-24">
       <div className="wrap">
-        <SectionHead idx="05" label="uart0 @ 115200" title="Let's build something." sub="Hiring for embedded software or firmware? My inbox is open." />
+        <SectionHead idx="05" label="uart0 @ 115200" title="Let's build something." sub="Hiring for embedded software or firmware? Talk to the board, it answers." />
         <Reveal className="overflow-hidden rounded-lg border border-board-line bg-terminal shadow-[0_0_60px_rgba(77,163,255,0.08)]">
           <div className="flex items-center gap-2 border-b border-board-line bg-board-2 px-4 py-3">
             <span className="h-3 w-3 rounded-full bg-alarm/80" />
@@ -392,20 +523,56 @@ export function TerminalContact() {
             <span className="h-3 w-3 rounded-full bg-signal/80" />
             <span className="ml-3 font-mono text-xs text-silk-mute">/dev/ttyMALIK0</span>
           </div>
-          <div className="space-y-4 p-5 font-mono text-sm sm:p-8 sm:text-base">
-            {rows.map((r) => (
-              <div key={r.cmd}>
-                <p className="text-silk-mute">
-                  <span className="text-signal">malik@board</span>:<span className="text-copper">~</span>$ {r.cmd}
+          <div ref={screen} className="max-h-[360px] min-h-[220px] space-y-1 overflow-y-auto p-5 font-mono text-sm sm:p-6" aria-live="polite">
+            {lines.map((l, i) =>
+              l.kind === 'cmd' ? (
+                <p key={i} className="pt-2 text-silk">
+                  {prompt} {l.text}
                 </p>
-                <a href={r.href} target={r.href.startsWith('mailto') ? undefined : '_blank'} rel="noreferrer" className="break-all text-silk underline decoration-board-line underline-offset-4 transition hover:text-signal hover:decoration-signal">
-                  → {r.out}
-                </a>
-              </div>
+              ) : l.href ? (
+                <p key={i}>
+                  <a
+                    href={l.href}
+                    target={l.href.startsWith('mailto') ? undefined : '_blank'}
+                    rel="noreferrer"
+                    className="whitespace-pre-wrap break-all text-signal underline decoration-signal/40 underline-offset-4 hover:decoration-signal"
+                  >
+                    {l.text}
+                  </a>
+                </p>
+              ) : (
+                <p key={i} className={`whitespace-pre-wrap ${l.kind === 'err' ? 'text-alarm' : 'text-silk-dim'}`}>
+                  {l.text}
+                </p>
+              ),
+            )}
+            <form
+              className="flex items-center gap-2 pt-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                exec(input);
+              }}
+            >
+              <span className="shrink-0">{prompt}</span>
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={onKey}
+                aria-label="Terminal command"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                placeholder="help"
+                className="min-w-0 flex-1 bg-transparent text-base text-silk caret-signal outline-none placeholder:text-silk-mute/50 sm:text-sm"
+              />
+            </form>
+          </div>
+          <div className="flex flex-wrap gap-1.5 border-t border-board-line bg-board-2/60 px-4 py-3">
+            {QUICK.map((c) => (
+              <button key={c} onClick={() => exec(c)} className="rounded border border-board-line bg-board px-2.5 py-1.5 font-mono text-xs text-silk-dim transition hover:border-signal hover:text-signal">
+                {c}
+              </button>
             ))}
-            <p className="text-silk-mute">
-              <span className="text-signal">malik@board</span>:<span className="text-copper">~</span>$ <span className="blink inline-block h-4 w-2 translate-y-0.5 bg-signal" />
-            </p>
           </div>
         </Reveal>
       </div>

@@ -5,6 +5,8 @@ import { projects } from '../data/projects';
 import { profile, timeline } from '../data/profile';
 import { About, Pinout, TerminalContact, WaveTimeline } from '../components/Sections';
 import { CircuitTrace } from '../components/CircuitTrace';
+import { ProjectReel } from '../components/ProjectReel';
+import { FlashProgress } from '../components/FlashProgress';
 import { Footer } from '../components/Bits';
 import type { Mode, Stage } from './Scene3D';
 
@@ -250,31 +252,17 @@ export default function ThreeApp() {
       </section>
 
       <CircuitTrace>
-      {/* accessible list for keyboard / screen-reader users */}
-      <section className="wrap py-16">
-        <p className="silk-label mb-4" data-trace-anchor>everything in the scene</p>
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {projects.map((p) => (
-            <li key={p.id}>
-              <button
-                onClick={() => {
-                  if (p.category === 'web') goWeb(p.live ? p.id : undefined);
-                  else {
-                    setMode('board');
-                    setSelected(p);
-                  }
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="flex w-full items-center gap-3 rounded border border-board-line bg-board-2 px-3 py-2 text-left text-sm transition hover:border-signal/60"
-              >
-                <span className="w-9 font-mono text-copper">{p.ref}</span>
-                <span className="text-silk-dim">{p.title}</span>
-                {p.category === 'web' && <span className="ml-auto font-mono text-[10px] text-signal">/web</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* every project, also reachable without the 3D scene (keyboard / screen readers) */}
+      <ProjectReel
+        onInspect={(p) => {
+          if (p.category === 'web') goWeb(p.live ? p.id : undefined);
+          else {
+            setMode('board');
+            setSelected(p);
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
 
       <About />
       <Pinout />
@@ -282,6 +270,7 @@ export default function ThreeApp() {
       <TerminalContact />
       </CircuitTrace>
       <Footer />
+      <FlashProgress />
     </>
   );
 }

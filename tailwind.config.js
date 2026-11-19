@@ -11,6 +11,7 @@ export default {
         signal: { DEFAULT: t.signal, dim: t.signalDim },
         silk: { DEFAULT: t.text, dim: t.textDim, mute: t.textMute },
         alarm: t.alarm,
+        ok: t.ok,
         terminal: t.terminal,
       },
       fontFamily: {

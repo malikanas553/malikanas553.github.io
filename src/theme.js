@@ -18,6 +18,7 @@ export const theme = {
   textDim: '#a9b3d1',
   textMute: '#6f7a9c',
   alarm: '#ff6b6b',
+  ok: '#3ddc84', // test-bench PASS lights
 
   // 3D materials
   board3d: '#16213f', // PCB solder mask
