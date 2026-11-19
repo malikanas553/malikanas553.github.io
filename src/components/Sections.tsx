@@ -69,7 +69,7 @@ function projectsFor(pin: Pin): Project[] {
 function PinRow({ pin, side, active, onPick }: { pin: Pin; side: 'left' | 'right'; active: boolean; onPick: () => void }) {
   const stub = (
     <span
-      className={`h-[3px] w-10 shrink-0 transition-colors ${active ? 'bg-signal shadow-[0_0_10px_rgba(77,163,255,0.8)]' : 'bg-copper-dim group-hover:bg-copper'}`}
+      className={`h-[3px] w-3 shrink-0 transition-colors sm:w-6 lg:w-10 ${active ? 'bg-signal shadow-[0_0_10px_rgba(77,163,255,0.8)]' : 'bg-copper-dim group-hover:bg-copper'}`}
       aria-hidden
     />
   );
@@ -79,12 +79,12 @@ function PinRow({ pin, side, active, onPick }: { pin: Pin; side: 'left' | 'right
       onMouseEnter={onPick}
       onFocus={onPick}
       aria-pressed={active}
-      className={`group flex h-8 w-full items-center gap-3 font-mono text-[13px] ${side === 'left' ? 'justify-end text-right' : 'justify-start text-left'}`}
+      className={`group flex h-8 w-full min-w-0 items-center gap-1.5 font-mono text-[11px] sm:gap-3 sm:text-[12px] lg:text-[13px] ${side === 'left' ? 'justify-end text-right' : 'justify-start text-left'}`}
     >
       {side === 'right' && stub}
-      {side === 'right' && <span className="w-9 text-[10px] text-silk-mute">{pin.id}</span>}
-      <span className={`transition-colors ${active ? 'text-signal' : 'text-silk-dim group-hover:text-silk'}`}>{pin.name}</span>
-      {side === 'left' && <span className="w-9 text-[10px] text-silk-mute">{pin.id}</span>}
+      {side === 'right' && <span className="hidden w-9 shrink-0 text-[10px] text-silk-mute sm:inline">{pin.id}</span>}
+      <span className={`truncate transition-colors ${active ? 'text-signal' : 'text-silk-dim group-hover:text-silk'}`}>{pin.name}</span>
+      {side === 'left' && <span className="hidden w-9 shrink-0 text-[10px] text-silk-mute sm:inline">{pin.id}</span>}
       {side === 'left' && stub}
     </button>
   );
@@ -109,55 +109,33 @@ export function Pinout() {
       <div className="wrap">
         <SectionHead idx="03" label="pinout" title="Pin configuration" sub="Every pin is a skill. Hover or tap one to see which projects it drives." />
 
-        {/* desktop: a real chip with pins on both sides */}
-        <Reveal className="hidden lg:grid lg:grid-cols-[1fr_240px_1fr] lg:items-stretch">
-          <div className="flex flex-col justify-center py-6">
+        {/* a real chip with pins on both sides: a slim DIP on phones, a wide package on desktop */}
+        <Reveal className="grid grid-cols-[minmax(0,1fr)_52px_minmax(0,1fr)] items-stretch sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] lg:grid-cols-[1fr_240px_1fr]">
+          <div className="flex min-w-0 flex-col justify-center py-4 lg:py-6">
             {left.map((p) => <PinRow key={p.id} pin={p} side="left" active={p.id === activeId} onPick={() => setActiveId(p.id)} />)}
           </div>
-          <div className="relative flex flex-col items-center justify-center rounded-md border border-[#2a3866] bg-[#0d1222] px-6 text-center shadow-[inset_0_0_40px_rgba(0,0,0,0.6)]">
-            <span className="absolute left-1/2 top-0 h-3 w-8 -translate-x-1/2 rounded-b-full border border-t-0 border-[#2a3866] bg-board" aria-hidden />
-            <span className="absolute left-4 top-4 h-2.5 w-2.5 rounded-full bg-[#2a3866]" aria-hidden />
-            <p className="font-mono text-2xl font-bold text-silk">MB-2026</p>
-            <p className="mt-1 font-mono text-[10px] text-silk-mute">TOP VIEW</p>
-            <div className="mt-8 rounded border border-signal/40 bg-board/60 px-3 py-2">
+          <div className="relative flex flex-col items-center justify-center rounded-md border border-[#2a3866] bg-[#0d1222] text-center shadow-[inset_0_0_40px_rgba(0,0,0,0.6)] lg:px-6">
+            <span className="absolute left-1/2 top-0 h-2.5 w-6 -translate-x-1/2 rounded-b-full border border-t-0 border-[#2a3866] bg-board lg:h-3 lg:w-8" aria-hidden />
+            <span className="absolute left-2 top-3 h-2 w-2 rounded-full bg-[#2a3866] lg:left-4 lg:top-4 lg:h-2.5 lg:w-2.5" aria-hidden />
+            {/* phones: part number printed along the slim package */}
+            <p className="font-mono text-base font-bold tracking-[0.3em] text-silk [writing-mode:vertical-rl] sm:text-lg lg:hidden">MB-2026</p>
+            <p className="mt-3 font-mono text-[9px] tracking-widest text-signal [writing-mode:vertical-rl] lg:hidden">{active.id}</p>
+            <p className="hidden font-mono text-2xl font-bold text-silk lg:block">MB-2026</p>
+            <p className="mt-1 hidden font-mono text-[10px] text-silk-mute lg:block">TOP VIEW</p>
+            <div className="mt-8 hidden rounded border border-signal/40 bg-board/60 px-3 py-2 lg:block">
               <p className="font-mono text-xs text-silk-mute">{active.id} · {active.group}</p>
               <p className="mt-1 font-mono text-sm text-signal">{active.name}</p>
             </div>
           </div>
-          <div className="flex flex-col justify-center py-6">
+          <div className="flex min-w-0 flex-col justify-center py-4 lg:py-6">
             {right.map((p) => <PinRow key={p.id} pin={p} side="right" active={p.id === activeId} onPick={() => setActiveId(p.id)} />)}
           </div>
         </Reveal>
 
-        {/* phones / tablets: pins grouped by port */}
-        <Reveal className="space-y-4 lg:hidden">
-          {skills.map((g) => (
-            <div key={g.bus}>
-              <p className="mb-2 font-mono text-xs text-copper">
-                {g.bus} <span className="text-silk-mute">· {g.name}</span>
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {PINS.filter((p) => p.group === g.name).map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => setActiveId(p.id)}
-                    aria-pressed={p.id === activeId}
-                    className={`rounded border px-2.5 py-1.5 font-mono text-xs transition ${
-                      p.id === activeId ? 'border-signal bg-signal/15 text-signal' : 'border-board-line bg-board-2 text-silk-dim'
-                    }`}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </Reveal>
-
         {/* the projects this pin is wired to */}
-        <div className="mt-10">
-          <p className="mb-3 font-mono text-xs text-silk-mute">
-            <span className="text-signal">{active.id}</span> {active.name} → {note}
+        <div className="mt-6 lg:mt-10">
+          <p className="mb-3 rounded border border-signal/30 bg-board-2 px-3 py-2 font-mono text-xs text-silk-mute lg:border-0 lg:bg-transparent lg:p-0">
+            <span className="text-signal">{active.id}</span> <span className="text-silk">{active.name}</span> → {note}
           </p>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => {
@@ -165,8 +143,8 @@ export function Pinout() {
               return (
                 <li
                   key={p.id}
-                  className={`flex items-center gap-3 rounded border px-3 py-2 text-sm transition duration-300 ${
-                    on ? 'border-signal/70 bg-signal/10 text-silk shadow-[0_0_18px_rgba(77,163,255,0.15)]' : 'border-board-line bg-board-2 text-silk-mute opacity-40'
+                  className={`items-center gap-3 rounded border px-3 py-2 text-sm transition duration-300 ${
+                    on ? 'flex border-signal/70 bg-signal/10 text-silk shadow-[0_0_18px_rgba(77,163,255,0.15)]' : 'hidden border-board-line bg-board-2 text-silk-mute opacity-40 sm:flex'
                   }`}
                 >
                   <span className={`h-2 w-2 shrink-0 rounded-full ${on ? 'bg-signal' : 'bg-board-line'}`} />
