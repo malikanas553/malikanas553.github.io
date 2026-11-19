@@ -16,6 +16,34 @@ const DF = (SCREEN_W * 400) / 1280;
 /* ---------------------------------------------------------------- */
 /* Chrome-style browser window rendered as real DOM on the monitor   */
 /* ---------------------------------------------------------------- */
+
+/**
+ * The live sites fade their sections in when an IntersectionObserver sees them. Inside the
+ * shrunken, 3D-transformed iframe that observer doesn't always fire, which leaves only the
+ * nav bar visible. The sites share the portfolio's origin (malikanas553.github.io), so once a
+ * page loads we switch those sections on directly. Cross-origin (e.g. local dev) this is a no-op.
+ */
+const REVEAL_SELECTOR = '[data-reveal], [data-bars], [data-draw], [data-count], [data-aos], .reveal, .fade-in';
+function revealInside(frame: HTMLIFrameElement) {
+  let doc: Document | null = null;
+  try {
+    doc = frame.contentDocument;
+  } catch {
+    return;
+  }
+  if (!doc) return;
+  const show = () =>
+    doc!.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach((el) => {
+      el.classList.add('is-visible', 'aos-animate', 'visible', 'show');
+    });
+  show();
+  // content that the page renders a moment later (sliders, lazy sections)
+  setTimeout(show, 600);
+  setTimeout(show, 2000);
+}
+
+/* ---------------------------------------------------------------- */
+/* ---------------------------------------------------------------- */
 function BrowserChrome({ sites, activeId, onTab, ready }: { sites: Project[]; activeId: string; onTab: (id: string) => void; ready: boolean }) {
   const active = sites.find((s) => s.id === activeId) ?? sites[0];
   // Only mount an iframe once its tab has been visited; keep it mounted afterwards so switching back is instant.
@@ -136,7 +164,10 @@ function BrowserChrome({ sites, activeId, onTab, ready }: { sites: Project[]; ac
                     key={s.id + reloadKey}
                     src={s.live}
                     title={`${s.title} (live site)`}
-                    onLoad={() => setTimeout(() => setLoading((l) => ({ ...l, [s.id]: false })), 900)}
+                    onLoad={(e) => {
+                      revealInside(e.currentTarget);
+                      setTimeout(() => setLoading((l) => ({ ...l, [s.id]: false })), 900);
+                    }}
                     className="absolute inset-0 h-full w-full border-0 bg-white transition-opacity duration-500"
                     style={{
                       opacity: s.id === active.id && !loading[s.id] ? 1 : 0,
