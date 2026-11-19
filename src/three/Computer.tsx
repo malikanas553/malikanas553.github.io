@@ -16,7 +16,7 @@ const DF = (SCREEN_W * 400) / 1280;
 /* ---------------------------------------------------------------- */
 /* Chrome-style browser window rendered as real DOM on the monitor   */
 /* ---------------------------------------------------------------- */
-function BrowserChrome({ sites, activeId, onTab, mobile, ready }: { sites: Project[]; activeId: string; onTab: (id: string) => void; mobile: boolean; ready: boolean }) {
+function BrowserChrome({ sites, activeId, onTab, ready }: { sites: Project[]; activeId: string; onTab: (id: string) => void; ready: boolean }) {
   const active = sites.find((s) => s.id === activeId) ?? sites[0];
   // Only mount an iframe once its tab has been visited; keep it mounted afterwards so switching back is instant.
   const [visited, setVisited] = useState<string[]>([active.id]);
@@ -77,25 +77,16 @@ function BrowserChrome({ sites, activeId, onTab, mobile, ready }: { sites: Proje
         <a href={active.live} target="_blank" rel="noreferrer" className="rounded-full bg-signal px-4 py-1.5 text-[13px] font-semibold text-board hover:brightness-110">
           Open ↗
         </a>
-        {loading[active.id] && ready && !mobile && <span className="absolute bottom-0 left-0 h-[3px] w-full origin-left animate-[load_1.4s_ease-in-out_infinite] bg-signal" />}
+        {loading[active.id] && ready && <span className="absolute bottom-0 left-0 h-[3px] w-full origin-left animate-[load_1.4s_ease-in-out_infinite] bg-signal" />}
       </div>
 
       {/* page */}
       <div className="relative flex-1 bg-white">
         {/* Live pages mount only once the screen is fully visible, so their entrance animations play where people can see them. */}
-        {mobile || !ready
+        {!ready
           ? sites.map((s) => (
               <div key={s.id} className="absolute inset-0 transition-opacity duration-300" style={{ opacity: s.id === active.id ? 1 : 0 }}>
                 {s.screenshot && <img src={s.screenshot} alt={`${s.title} homepage`} className="h-full w-full object-cover object-top" />}
-                {mobile && <a
-                  href={s.live}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="absolute bottom-10 left-1/2 -translate-x-1/2 rounded-full bg-board px-10 py-5 text-[30px] font-semibold text-signal shadow-2xl"
-                  style={{ pointerEvents: s.id === active.id ? 'auto' : 'none' }}
-                >
-                  Open live site ↗
-                </a>}
               </div>
             ))
           : (
@@ -179,13 +170,11 @@ export function ComputerScene({
   sites,
   activeId,
   onTab,
-  mobile,
 }: {
   progress: MutableRefObject<number>;
   sites: Project[];
   activeId: string;
   onTab: (id: string) => void;
-  mobile: boolean;
 }) {
   const desk = useRef<THREE.Group>(null);
   const monitor = useRef<THREE.Group>(null);
@@ -254,7 +243,7 @@ export function ComputerScene({
         </mesh>
         <Html transform position={[0, SCREEN_Y, -0.005]} distanceFactor={DF} zIndexRange={[5, 0]}>
           <div ref={screenWrap} style={{ opacity: 0 }}>
-            <BrowserChrome sites={sites} activeId={activeId} onTab={onTab} mobile={mobile} ready={ready} />
+            <BrowserChrome sites={sites} activeId={activeId} onTab={onTab} ready={ready} />
           </div>
         </Html>
       </group>

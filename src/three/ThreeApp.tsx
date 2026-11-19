@@ -160,9 +160,16 @@ export default function ThreeApp() {
             </div>
           </div>
 
-          <div className={`flex items-end justify-between gap-3 pb-2 ${atComputer ? 'lg:mr-[calc(min(30vw,360px)+1.5rem)]' : ''}`}>
+          <div className={`flex flex-col-reverse items-center gap-3 pb-2 sm:flex-row sm:items-end sm:justify-between ${atComputer ? 'lg:mr-[calc(min(30vw,360px)+1.5rem)]' : ''}`}>
             {atComputer ? (
-              <button onClick={goBoard} className="pad pointer-events-auto bg-board/80 backdrop-blur">← back to board</button>
+              <div className="pointer-events-auto flex gap-2">
+                <button onClick={goBoard} className="pad bg-board/80 backdrop-blur">← back to board</button>
+                {site?.live && (
+                  <a href={site.live} target="_blank" rel="noreferrer" className="pad-solid lg:hidden">
+                    open ↗
+                  </a>
+                )}
+              </div>
             ) : (
               <span />
             )}

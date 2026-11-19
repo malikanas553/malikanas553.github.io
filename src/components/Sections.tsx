@@ -25,8 +25,8 @@ export function About() {
           </Reveal>
           <Reveal delay={0.2} className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {profile.stats.map((s) => (
-              <div key={s.label} className="rounded-md border border-board-line bg-board-2 p-4">
-                <p className="font-mono text-2xl font-bold text-signal">{s.value}</p>
+              <div key={s.label} className="min-w-0 rounded-md border border-board-line bg-board-2 p-3 sm:p-4">
+                <p className="font-mono text-base font-bold leading-tight text-signal [overflow-wrap:anywhere] sm:text-xl lg:text-2xl">{s.value}</p>
                 <p className="mt-1 text-xs text-silk-mute">{s.label}</p>
               </div>
             ))}

@@ -312,7 +312,7 @@ export function BoardScene({
     <group ref={group}>
       <group ref={spin}>
         <PCB />
-        <MCU df={df} />
+        <MCU df={portrait ? 12 : df} />
         <WebPort onWeb={onWeb} speed={portSpeed} df={df} />
         {layout.map((item, i) => (
           <group key={item.p.id}>

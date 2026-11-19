@@ -258,7 +258,6 @@ export default function Scene3D({
   const progress = useRef(0);
   const [stage, setStage] = useState<Stage>('board');
   const chipTarget = useChipTarget(selected);
-  const mobile = touchDevice() || (typeof window !== 'undefined' && window.innerWidth < 768);
 
   return (
     <Canvas dpr={[1, 2]} camera={{ position: HOME.toArray(), fov: FOV }} onPointerMissed={() => onSelect(null)} gl={{ antialias: true }}>
@@ -272,7 +271,7 @@ export default function Scene3D({
       {stage === 'board' ? (
         <BoardScene progress={progress} selected={selected} onSelect={onSelect} onWeb={onWeb} />
       ) : (
-        <ComputerScene progress={progress} sites={sites} activeId={activeSite} onTab={onTab} mobile={mobile} />
+        <ComputerScene progress={progress} sites={sites} activeId={activeSite} onTab={onTab} />
       )}
 
       <SwipeSpin active={stage === 'board' && mode === 'board'} />
