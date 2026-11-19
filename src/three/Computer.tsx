@@ -24,6 +24,30 @@ const DF = (SCREEN_W * 400) / 1280;
  * page loads we switch those sections on directly. Cross-origin (e.g. local dev) this is a no-op.
  */
 const REVEAL_SELECTOR = '[data-reveal], [data-bars], [data-draw], [data-count], [data-aos], .reveal, .fade-in';
+
+/** Fresh URL per load: GitHub Pages caches HTML ~10 min, and a stale copy points at old, deleted asset files. */
+const freshUrl = (url: string, stamp: number) => `${url}${url.includes('?') ? '&' : '?'}v=${stamp}`;
+
+/**
+ * True when the page loaded but its own stylesheet or script didn't (404/503), which
+ * shows up as an unstyled page or as content stuck invisible. Same-origin only.
+ */
+function assetsBroken(frame: HTMLIFrameElement): boolean {
+  try {
+    const doc = frame.contentDocument;
+    const win = frame.contentWindow;
+    if (!doc || !win) return false;
+    const ownHost = new URL(frame.src).host;
+    const cssMissing = [...doc.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].some((l) => l.href.includes(ownHost) && !l.sheet);
+    const failed = (win.performance.getEntriesByType('resource') as PerformanceResourceTiming[]).some(
+      (r) => r.name.includes(ownHost) && /\.(css|js)(\?|$)/.test(r.name) && ((r as PerformanceResourceTiming & { responseStatus?: number }).responseStatus ?? 200) >= 400,
+    );
+    return cssMissing || failed;
+  } catch {
+    return false;
+  }
+}
+
 function revealInside(frame: HTMLIFrameElement) {
   let doc: Document | null = null;
   try {
@@ -51,6 +75,9 @@ function BrowserChrome({ sites, activeId, onTab, ready }: { sites: Project[]; ac
   const [loading, setLoading] = useState<Record<string, boolean>>({ [active.id]: true });
   const [reloadKey, setReloadKey] = useState(0);
   const retried = useRef<Record<string, boolean>>({});
+  const brokenRetries = useRef<Record<string, number>>({});
+  // new cache-busting stamp per (re)load, stable otherwise so tab switches don't reload pages
+  const stamp = useMemo(() => Date.now(), [reloadKey]);
 
   const open = (id: string) => {
     if (!visited.includes(id)) {
@@ -162,10 +189,17 @@ function BrowserChrome({ sites, activeId, onTab, ready }: { sites: Project[]; ac
                 .map((s) => (
                   <iframe
                     key={s.id + reloadKey}
-                    src={s.live}
+                    src={freshUrl(s.live!, stamp)}
                     title={`${s.title} (live site)`}
                     onLoad={(e) => {
-                      revealInside(e.currentTarget);
+                      const frame = e.currentTarget;
+                      // stylesheet / script missing -> reload once with a new stamp, then show regardless
+                      if (assetsBroken(frame) && (brokenRetries.current[s.id] ?? 0) < 2) {
+                        brokenRetries.current[s.id] = (brokenRetries.current[s.id] ?? 0) + 1;
+                        setTimeout(() => setReloadKey((k) => k + 1), 1200);
+                        return;
+                      }
+                      revealInside(frame);
                       setTimeout(() => setLoading((l) => ({ ...l, [s.id]: false })), 900);
                     }}
                     className="absolute inset-0 h-full w-full border-0 bg-white transition-opacity duration-500"
