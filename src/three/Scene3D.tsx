@@ -273,6 +273,8 @@ function SwipeSpin({ active }: { active: boolean }) {
 
 /** Board, cable and computer share one group, so portrait / swipe rotation turns the whole setup together. */
 function World({
+  aboutOpen,
+  onAbout,
   mode,
   progress,
   stage,
@@ -283,6 +285,8 @@ function World({
   activeSite,
   onTab,
 }: {
+  aboutOpen: boolean;
+  onAbout: () => void;
   mode: Mode;
   progress: MutableRefObject<number>;
   stage: Stage;
@@ -302,7 +306,7 @@ function World({
   });
   return (
     <group ref={spin}>
-      <BoardScene progress={progress} selected={selected} onSelect={onSelect} onWeb={onWeb} labels={stage === 'board' && mode === 'board'} />
+      <BoardScene progress={progress} selected={selected} onSelect={onSelect} onWeb={onWeb} labels={stage === 'board' && mode === 'board'} aboutOpen={aboutOpen} onAbout={onAbout} />
       <Cable progress={progress} />
       <group position={COMPUTER_POS}>
         <ComputerScene progress={progress} sites={sites} activeId={activeSite} onTab={onTab} />
@@ -312,6 +316,9 @@ function World({
 }
 
 export default function Scene3D({
+  aboutOpen,
+  onAbout,
+  onDeselect,
   mode,
   selected,
   onSelect,
@@ -321,6 +328,9 @@ export default function Scene3D({
   onTab,
   onStage,
 }: {
+  aboutOpen: boolean;
+  onAbout: () => void;
+  onDeselect: () => void;
   mode: Mode;
   selected: Project | null;
   onSelect: (p: Project | null) => void;
@@ -335,7 +345,7 @@ export default function Scene3D({
   const chipTarget = useChipTarget(selected);
 
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: HOME.toArray(), fov: FOV }} onPointerMissed={() => onSelect(null)} gl={{ antialias: true }}>
+    <Canvas dpr={[1, 2]} camera={{ position: HOME.toArray(), fov: FOV }} onPointerMissed={onDeselect} gl={{ antialias: true }}>
       <color attach="background" args={[theme.page]} />
       <fog attach="fog" args={[theme.page, 22, 60]} />
       <ambientLight intensity={0.5} />
@@ -344,6 +354,8 @@ export default function Scene3D({
       <pointLight position={[6, 3, 4]} intensity={25} color={COPPER} />
 
       <World
+        aboutOpen={aboutOpen}
+        onAbout={onAbout}
         mode={mode}
         progress={progress}
         stage={stage}
@@ -360,7 +372,7 @@ export default function Scene3D({
         mode={mode}
         progress={progress}
         chipTarget={chipTarget}
-        paused={!!selected}
+        paused={!!selected || aboutOpen}
         onStage={(s) => {
           setStage(s);
           onStage(s);

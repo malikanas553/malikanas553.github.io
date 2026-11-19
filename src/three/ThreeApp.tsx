@@ -2,8 +2,9 @@ import { Suspense, lazy, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Project } from '../data/projects';
 import { projects } from '../data/projects';
-import { profile } from '../data/profile';
-import { About, Datasheet, TerminalContact, WaveTimeline } from '../components/Sections';
+import { profile, timeline } from '../data/profile';
+import { About, Pinout, TerminalContact, WaveTimeline } from '../components/Sections';
+import { CircuitTrace } from '../components/CircuitTrace';
 import { Footer } from '../components/Bits';
 import type { Mode, Stage } from './Scene3D';
 
@@ -48,6 +49,63 @@ function ChipPanel({ p, onClose }: { p: Project; onClose: () => void }) {
   );
 }
 
+/** Opened from the centre chip (MB-2026): a datasheet-style "about me" summary. */
+function AboutPanel({ onClose }: { onClose: () => void }) {
+  const now = timeline[0];
+  const top = ['Embedded C/C++', 'ARM Cortex-M', 'FreeRTOS', 'UART · SPI · I²C', 'Altium Designer'];
+  return (
+    <motion.aside
+      key="about"
+      initial={{ opacity: 0, x: 30 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 30 }}
+      transition={{ duration: 0.3 }}
+      className="absolute inset-x-3 bottom-24 z-40 max-h-[50%] overflow-y-auto rounded-lg border border-signal/40 bg-board/90 p-5 backdrop-blur md:inset-x-auto md:bottom-auto md:right-6 md:top-24 md:max-h-[calc(100%-8rem)] md:w-[380px]"
+      aria-live="polite"
+      aria-label="About Malik"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-mono text-[11px] text-copper">MB-2026 · datasheet · page 1</p>
+        <button onClick={onClose} className="-mr-2 -mt-3 grid h-11 w-11 shrink-0 place-items-center rounded font-mono text-lg text-silk-mute hover:text-signal" aria-label="Close">✕</button>
+      </div>
+      <div className="flex items-center gap-4">
+        <div className="relative h-20 w-20 shrink-0 rounded-md border border-copper bg-board-3 p-1">
+          <img src={profile.photo} alt={`Portrait of ${profile.name}`} className="h-full w-full rounded object-cover object-top" />
+          <span className="absolute -left-1.5 top-3 h-1.5 w-1.5 bg-copper" />
+          <span className="absolute -left-1.5 bottom-3 h-1.5 w-1.5 bg-copper" />
+          <span className="absolute -right-1.5 top-3 h-1.5 w-1.5 bg-copper" />
+          <span className="absolute -right-1.5 bottom-3 h-1.5 w-1.5 bg-copper" />
+        </div>
+        <div>
+          <h2 className="text-xl font-semibold text-silk">{profile.name}</h2>
+          <p className="font-mono text-xs text-signal">{profile.role}</p>
+        </div>
+      </div>
+      <p className="mt-4 font-mono text-[11px] uppercase tracking-wider text-silk-mute">Features</p>
+      <ul className="mt-2 space-y-1.5 text-sm text-silk-dim">
+        <li className="flex gap-2"><span className="text-signal">›</span>{now.title}, {now.org} ({now.date})</li>
+        <li className="flex gap-2"><span className="text-signal">›</span>B.Eng. Electrical and Electronic Engineering, Coventry University</li>
+        <li className="flex gap-2"><span className="text-signal">›</span>Batch Valedictorian · First Class Honours</li>
+        <li className="flex gap-2"><span className="text-signal">›</span>Arabic (native) · English (C1)</li>
+      </ul>
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {top.map((s) => <span key={s} className="tag">{s}</span>)}
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <a href={profile.cv} target="_blank" rel="noreferrer" className="pad-solid py-1.5">CV ↗</a>
+        <a href={profile.linkedin} target="_blank" rel="noreferrer" className="pad py-1.5">LinkedIn ↗</a>
+        <a href={`mailto:${profile.email}`} className="pad py-1.5">email</a>
+        <button
+          onClick={() => document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' })}
+          className="pad py-1.5"
+        >
+          full profile ↓
+        </button>
+      </div>
+    </motion.aside>
+  );
+}
+
 /** Details for the site currently open in the 3D browser. */
 function SiteCard({ p }: { p: Project }) {
   return (
@@ -83,12 +141,27 @@ function SiteCard({ p }: { p: Project }) {
 export default function ThreeApp() {
   const [mode, setMode] = useState<Mode>('board');
   const [stage, setStage] = useState<Stage>('board');
-  const [selected, setSelected] = useState<Project | null>(null);
+  const [selected, setSelectedRaw] = useState<Project | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [activeSite, setActiveSite] = useState(SITES[0]?.id ?? '');
+
+  // Only one panel at a time: picking a project chip closes "about", and vice versa.
+  const setSelected = (p: Project | null) => {
+    setSelectedRaw(p);
+    if (p) setAboutOpen(false);
+  };
+  const openAbout = () => {
+    setSelectedRaw(null);
+    setAboutOpen(true);
+  };
+  const deselect = () => {
+    setSelectedRaw(null);
+    setAboutOpen(false);
+  };
 
   const goWeb = (siteId?: string) => {
     if (siteId) setActiveSite(siteId);
-    setSelected(null);
+    deselect();
     setMode('computer');
   };
   const goBoard = () => setMode('board');
@@ -102,6 +175,9 @@ export default function ThreeApp() {
       <section className="relative h-[100svh] min-h-[560px] w-full overflow-hidden" aria-label="Interactive 3D scene: a circuit board of projects that turns into a computer showing live websites">
         <Suspense fallback={<div className="grid h-full place-items-center font-mono text-sm text-signal">booting 3D board…</div>}>
           <Scene3D
+            aboutOpen={aboutOpen}
+            onAbout={openAbout}
+            onDeselect={deselect}
             mode={mode}
             selected={selected}
             onSelect={setSelected}
@@ -160,7 +236,7 @@ export default function ThreeApp() {
               {atComputer ? (
                 <>switch tabs on the screen · <span className="hidden sm:inline">the sites are live, scroll them · </span>scroll down for more ↓</>
               ) : (
-                <><span className="hidden sm:inline">drag to orbit · scroll to zoom · </span>tap a chip, or plug into <span className="text-signal">/web ⇢</span> · scroll down ↓</>
+                <><span className="hidden sm:inline">drag to orbit · scroll to zoom · </span>tap a chip <span className="hidden sm:inline">(the big one is me)</span>, or plug into <span className="text-signal">/web ⇢</span> · scroll down ↓</>
               )}
             </p>
           </div>
@@ -168,13 +244,15 @@ export default function ThreeApp() {
 
         <AnimatePresence>
           {!atComputer && selected && <ChipPanel p={selected} onClose={() => setSelected(null)} />}
+          {!atComputer && aboutOpen && <AboutPanel onClose={() => setAboutOpen(false)} />}
           {atComputer && mode === 'computer' && site && <SiteCard p={site} />}
         </AnimatePresence>
       </section>
 
+      <CircuitTrace>
       {/* accessible list for keyboard / screen-reader users */}
       <section className="wrap py-16">
-        <p className="silk-label mb-4">everything in the scene</p>
+        <p className="silk-label mb-4" data-trace-anchor>everything in the scene</p>
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => (
             <li key={p.id}>
@@ -199,9 +277,10 @@ export default function ThreeApp() {
       </section>
 
       <About />
-      <Datasheet />
+      <Pinout />
       <WaveTimeline />
       <TerminalContact />
+      </CircuitTrace>
       <Footer />
     </>
   );

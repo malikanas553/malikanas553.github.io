@@ -19,7 +19,7 @@ export function Reveal({ children, delay = 0, className = '' }: { children: Reac
 export function SectionHead({ idx, label, title, sub }: { idx: string; label: string; title: string; sub?: string }) {
   return (
     <Reveal className="mb-10">
-      <p className="silk-label mb-3">
+      <p className="silk-label mb-3" data-trace-anchor>
         <span className="text-copper">{idx}</span> // {label}
       </p>
       <h2 className="section-title">{title}</h2>

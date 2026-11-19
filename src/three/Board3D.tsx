@@ -183,14 +183,39 @@ function Chip({ item, selected, onSelect, df, labels }: { item: Placed; selected
   );
 }
 
-function MCU({ df, labels }: { df: number; labels: boolean }) {
+/** The centre chip: that's me. Click / tap opens the about-me panel. */
+function MCU({ df, labels, active, onAbout }: { df: number; labels: boolean; active: boolean; onAbout: () => void }) {
   const ref = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
+  const group = useRef<THREE.Group>(null);
+  const [hover, setHover] = useState(false);
+  const glow = hover || active;
+  useFrame(({ clock }, dt) => {
     const m = ref.current?.material as THREE.MeshStandardMaterial | undefined;
-    if (m) m.emissiveIntensity = 0.15 + Math.sin(clock.elapsedTime * 2) * 0.08;
+    if (m) m.emissiveIntensity = (glow ? 0.45 : 0.15) + Math.sin(clock.elapsedTime * 2) * 0.08;
+    if (group.current) group.current.position.y = THREE.MathUtils.damp(group.current.position.y, TOP + 0.13 + (glow ? 0.18 : 0), 10, dt);
   });
   return (
-    <group position={[0, TOP + 0.13, 0]}>
+    <group
+      ref={group}
+      position={[0, TOP + 0.13, 0]}
+      onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+        e.stopPropagation();
+        setHover(true);
+        hoverState.n++;
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        setHover(false);
+        hoverState.n = Math.max(0, hoverState.n - 1);
+        document.body.style.cursor = '';
+      }}
+      onClick={(e: ThreeEvent<MouseEvent>) => {
+        e.stopPropagation();
+        if (e.delta > TAP_SLOP) return;
+        onAbout();
+      }}
+    >
+      <HitArea args={[2.2, 0.7, 2.2]} />
       <RoundedBox ref={ref} args={[1.5, 0.24, 1.5]} radius={0.04} smoothness={3}>
         <meshStandardMaterial color={theme.mcu} roughness={0.45} emissive={SIGNAL} emissiveIntensity={0.15} />
       </RoundedBox>
@@ -199,7 +224,7 @@ function MCU({ df, labels }: { df: number; labels: boolean }) {
         <Html zIndexRange={[5, 0]} position={[0, 0.14, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
           <div className="select-none text-center font-mono">
             <div className="text-[16px] font-bold text-silk">MB-2026</div>
-            <div className="text-[9px] text-silk-mute">EMBEDDED + WEB</div>
+            <div className="text-[9px] text-silk-mute">{glow ? 'ABOUT ME' : 'EMBEDDED + WEB'}</div>
           </div>
         </Html>
       )}
@@ -304,12 +329,16 @@ export function BoardScene({
   onSelect,
   onWeb,
   labels,
+  aboutOpen,
+  onAbout,
 }: {
   progress: MutableRefObject<number>;
   selected: Project | null;
   onSelect: (p: Project) => void;
   onWeb: () => void;
   labels: boolean;
+  aboutOpen: boolean;
+  onAbout: () => void;
 }) {
   const layout = useLayout();
   const portSpeed = useRef(0.5);
@@ -334,7 +363,7 @@ export function BoardScene({
   return (
     <group>
       <PCB />
-      <MCU df={portrait ? 12 : df} labels={labels} />
+      <MCU df={portrait ? 12 : df} labels={labels} active={aboutOpen} onAbout={onAbout} />
       <WebPort onWeb={onWeb} speed={portSpeed} df={df} labels={labels} />
       {layout.map((item, i) => (
         <group key={item.p.id}>
