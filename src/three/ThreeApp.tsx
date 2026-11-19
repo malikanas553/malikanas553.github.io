@@ -21,7 +21,7 @@ function ChipPanel({ p, onClose }: { p: Project; onClose: () => void }) {
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 30 }}
       transition={{ duration: 0.3 }}
-      className="absolute inset-x-3 bottom-20 z-20 max-h-[55%] overflow-y-auto rounded-lg border border-signal/40 bg-board/90 p-5 backdrop-blur md:inset-x-auto md:bottom-auto md:right-6 md:top-24 md:max-h-[calc(100%-8rem)] md:w-[380px]"
+      className="absolute inset-x-3 bottom-24 z-40 max-h-[45%] overflow-y-auto rounded-lg border border-signal/40 bg-board/90 p-5 backdrop-blur md:inset-x-auto md:bottom-auto md:right-6 md:top-24 md:max-h-[calc(100%-8rem)] md:w-[380px]"
       aria-live="polite"
     >
       <div className="flex items-start justify-between gap-3">
@@ -29,7 +29,7 @@ function ChipPanel({ p, onClose }: { p: Project; onClose: () => void }) {
           <p className="font-mono text-[11px] text-copper">{[p.ref, p.category, p.year].filter(Boolean).join(' · ')}</p>
           <h2 className="mt-1 text-xl font-semibold text-silk">{p.title}</h2>
         </div>
-        <button onClick={onClose} className="font-mono text-silk-mute hover:text-signal" aria-label="Close">✕</button>
+        <button onClick={onClose} className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded font-mono text-lg text-silk-mute hover:text-signal" aria-label="Close">✕</button>
       </div>
       {p.image && <img src={p.image} alt="" className="mt-4 max-h-40 w-full rounded border border-board-line object-cover" />}
       <p className="mt-4 text-sm leading-relaxed text-silk-dim">{p.overview}</p>

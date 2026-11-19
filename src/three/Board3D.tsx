@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, Line, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { projects, type Project } from '../data/projects';
@@ -11,6 +11,28 @@ const TOP = 0.11; // board surface height
 
 /** Where the /web connector sits on the board edge (the camera dives here). */
 export const PORT_POS = new THREE.Vector3(6.15, TOP, 0);
+
+/** Board orientation, shared render-free with the camera rig.
+ *  base: -90° on portrait screens (board stands upright, /web port at the bottom)
+ *  yaw/target: extra spin from a horizontal finger swipe on phones. */
+export const boardSpin = { base: 0, yaw: 0, target: 0 };
+export const boardAngle = () => boardSpin.base + boardSpin.yaw;
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+/** Rotate a board-local point into world space using the current board orientation. */
+export const toWorld = (v: THREE.Vector3) => v.clone().applyAxisAngle(Y_AXIS, boardAngle());
+
+/** R3F reports how far the pointer travelled between down and up; treat anything over this as a drag. */
+const TAP_SLOP = 10;
+
+/** Invisible, larger hit box so fingers can hit small parts easily. */
+function HitArea({ args }: { args: [number, number, number] }) {
+  return (
+    <mesh>
+      <boxGeometry args={args} />
+      <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+    </mesh>
+  );
+}
 
 /** Shared, render-free hover flag so the camera can stop spinning under the cursor. */
 export const hoverState = { n: 0 };
@@ -82,7 +104,7 @@ export function Pins({ w, d, count }: { w: number; d: number; count: number }) {
   );
 }
 
-function Chip({ item, selected, onSelect }: { item: Placed; selected: boolean; onSelect: (p: Project) => void }) {
+function Chip({ item, selected, onSelect, df }: { item: Placed; selected: boolean; onSelect: (p: Project) => void; df: number }) {
   const group = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
   const lift = hover || selected ? 0.22 : 0;
@@ -108,9 +130,11 @@ function Chip({ item, selected, onSelect }: { item: Placed; selected: boolean; o
       }}
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
+        if (e.delta > TAP_SLOP) return;
         onSelect(item.p);
       }}
     >
+      <HitArea args={[1.6, 0.6, 1.2]} />
       <RoundedBox args={[0.95, 0.16, 0.7]} radius={0.03} smoothness={3}>
         <meshStandardMaterial color={theme.chip} roughness={0.55} emissive={glow ? SIGNAL : '#000000'} emissiveIntensity={glow ? 0.25 : 0} />
       </RoundedBox>
@@ -119,13 +143,13 @@ function Chip({ item, selected, onSelect }: { item: Placed; selected: boolean; o
         <meshBasicMaterial color={theme.chipMark} />
       </mesh>
       <Pins w={0.95} d={0.7} count={4} />
-      <Html zIndexRange={[5, 0]} position={[0, 0.1, 0]} center distanceFactor={7} style={{ pointerEvents: 'none' }}>
+      <Html zIndexRange={[5, 0]} position={[0, 0.1, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
         <div className="select-none whitespace-nowrap text-center font-mono text-[13px] font-bold" style={{ color: glow ? SIGNAL : COPPER }}>
           {item.p.ref}
         </div>
       </Html>
       {glow && (
-        <Html zIndexRange={[5, 0]} position={[0, 0.55, 0]} center distanceFactor={7} style={{ pointerEvents: 'none' }}>
+        <Html zIndexRange={[5, 0]} position={[0, 0.55, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
           <div className="whitespace-nowrap rounded border border-signal/60 bg-board/90 px-2 py-1 font-mono text-[12px] text-silk">{item.p.title}</div>
         </Html>
       )}
@@ -133,7 +157,7 @@ function Chip({ item, selected, onSelect }: { item: Placed; selected: boolean; o
   );
 }
 
-function MCU() {
+function MCU({ df }: { df: number }) {
   const ref = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     const m = ref.current?.material as THREE.MeshStandardMaterial | undefined;
@@ -145,7 +169,7 @@ function MCU() {
         <meshStandardMaterial color={theme.mcu} roughness={0.45} emissive={SIGNAL} emissiveIntensity={0.15} />
       </RoundedBox>
       <Pins w={1.5} d={1.5} count={7} />
-      <Html zIndexRange={[5, 0]} position={[0, 0.14, 0]} center distanceFactor={7} style={{ pointerEvents: 'none' }}>
+      <Html zIndexRange={[5, 0]} position={[0, 0.14, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
         <div className="select-none text-center font-mono">
           <div className="text-[16px] font-bold text-silk">MB-2026</div>
           <div className="text-[9px] text-silk-mute">EMBEDDED + WEB</div>
@@ -156,7 +180,7 @@ function MCU() {
 }
 
 /** The /web connector: click it to leave the board for the computer. */
-function WebPort({ onWeb, speed }: { onWeb: () => void; speed: MutableRefObject<number> }) {
+function WebPort({ onWeb, speed, df }: { onWeb: () => void; speed: MutableRefObject<number>; df: number }) {
   const ring = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);
   useFrame(({ clock }) => {
@@ -184,9 +208,11 @@ function WebPort({ onWeb, speed }: { onWeb: () => void; speed: MutableRefObject<
         }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
+          if (e.delta > TAP_SLOP) return;
           onWeb();
         }}
       >
+        <HitArea args={[2.2, 1.0, 2.4]} />
         {/* metal shell + dark slot, like a USB-C / HDMI receptacle */}
         <RoundedBox args={[1.0, 0.38, 1.3]} radius={0.12} smoothness={4}>
           <meshStandardMaterial color={theme.metal} metalness={0.9} roughness={0.25} emissive={hover ? SIGNAL : '#000'} emissiveIntensity={hover ? 0.2 : 0} />
@@ -198,7 +224,7 @@ function WebPort({ onWeb, speed }: { onWeb: () => void; speed: MutableRefObject<
           <ringGeometry args={[0.85, 1.0, 40]} />
           <meshBasicMaterial color={SIGNAL} transparent opacity={0.6} toneMapped={false} />
         </mesh>
-        <Html zIndexRange={[5, 0]} position={[0, 0.65, 0]} center distanceFactor={7} style={{ pointerEvents: 'none' }}>
+        <Html zIndexRange={[5, 0]} position={[0, 0.65, 0]} center distanceFactor={df} style={{ pointerEvents: 'none' }}>
           <div className={`whitespace-nowrap rounded border px-2 py-1 font-mono text-[13px] font-bold ${hover ? 'border-signal bg-signal text-board' : 'border-signal/60 bg-board/90 text-signal'}`}>
             /web ⇢
           </div>
@@ -257,7 +283,13 @@ export function BoardScene({
 }) {
   const layout = useLayout();
   const group = useRef<THREE.Group>(null);
+  const spin = useRef<THREE.Group>(null);
   const portSpeed = useRef(0.5);
+  const { size } = useThree();
+  const portrait = size.width / size.height < 0.9;
+  // Labels: phones view the board from further away, so scale the HTML labels up to stay readable.
+  const df = portrait ? 24 : 7;
+  boardSpin.base = portrait ? -Math.PI / 2 : 0;
 
   useEffect(
     () => () => {
@@ -267,7 +299,9 @@ export function BoardScene({
     [],
   );
 
-  useFrame(() => {
+  useFrame((_, dt) => {
+    boardSpin.yaw = THREE.MathUtils.damp(boardSpin.yaw, boardSpin.target, 8, dt);
+    if (spin.current) spin.current.rotation.y = boardAngle();
     const p = progress.current;
     // signals rush toward the port, then the board sinks away
     portSpeed.current = 0.5 + p * 6;
@@ -276,16 +310,18 @@ export function BoardScene({
 
   return (
     <group ref={group}>
-      <PCB />
-      <MCU />
-      <WebPort onWeb={onWeb} speed={portSpeed} />
-      {layout.map((item, i) => (
-        <group key={item.p.id}>
-          <Line points={item.path} color={COPPER} lineWidth={2.2} />
-          <Pulse path={item.path} offset={i / layout.length} />
-          <Chip item={item} selected={selected?.id === item.p.id} onSelect={onSelect} />
-        </group>
-      ))}
+      <group ref={spin}>
+        <PCB />
+        <MCU df={df} />
+        <WebPort onWeb={onWeb} speed={portSpeed} df={df} />
+        {layout.map((item, i) => (
+          <group key={item.p.id}>
+            <Line points={item.path} color={COPPER} lineWidth={2.2} />
+            <Pulse path={item.path} offset={i / layout.length} />
+            <Chip item={item} selected={selected?.id === item.p.id} onSelect={onSelect} df={df} />
+          </group>
+        ))}
+      </group>
     </group>
   );
 }

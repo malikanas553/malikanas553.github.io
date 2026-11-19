@@ -4,7 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { Project } from '../data/projects';
-import { BoardScene, COPPER, PORT_POS, SIGNAL, clamp01, ease, hoverState, useChipTarget } from './Board3D';
+import { BoardScene, COPPER, PORT_POS, SIGNAL, boardSpin, clamp01, ease, hoverState, toWorld, useChipTarget } from './Board3D';
 import { ComputerScene, SCREEN_H, SCREEN_W, SCREEN_Y } from './Computer';
 import { theme } from '../theme';
 
@@ -14,6 +14,13 @@ export type Stage = Mode;
 const HOME = new THREE.Vector3(0, 8.5, 9.5);
 /** Back the board camera off on narrow screens so the whole board (and the /web port) stays in view. */
 const homeFor = (aspect: number) => HOME.clone().multiplyScalar(Math.min(2.2, Math.max(1, 1.62 / aspect)));
+/** Portrait screens: the board stands upright (9 wide, 14 tall); look down at it from a fixed angle, fitting its width. */
+const portraitHome = (aspect: number) => {
+  const tan = Math.tan(THREE.MathUtils.degToRad(40 / 2));
+  const d = Math.max(9.8 / 2 / (tan * aspect), 13 / 2 / tan);
+  const polar = 0.55; // radians from straight down
+  return new THREE.Vector3(0, d * Math.cos(polar), d * Math.sin(polar));
+};
 const ORIGIN = new THREE.Vector3(0, 0, 0);
 const DIVE = PORT_POS.clone().add(new THREE.Vector3(-1.1, 1.3, 0.2));
 const FAR = new THREE.Vector3(0, 6, 15);
@@ -56,20 +63,40 @@ function Rig({
   const controls = useRef<OrbitControlsImpl>(null);
   const interacted = useRef(false);
   const stage = useRef<Stage>('board');
-  const from = useRef({ pos: HOME.clone(), target: ORIGIN.clone() });
+  const from = useRef({ pos: HOME.clone(), target: ORIGIN.clone(), port: PORT_POS.clone(), dive: DIVE.clone() });
   const touch = touchDevice();
   const reduced = reducedMotion();
   // match the CSS `lg` breakpoint (window width incl. scrollbar), not the canvas width
   const wide = typeof window !== 'undefined' && window.innerWidth >= 1024;
-  const home = homeFor(size.width / size.height);
+  const aspect = size.width / size.height;
+  const portrait = aspect < 0.9;
+  const home = portrait ? portraitHome(aspect) : homeFor(aspect);
+
+  // OrbitControls grabs every touch (touch-action: none). On phones it doesn't rotate or zoom, so hand
+  // vertical swipes back to the browser: the page scrolls, and horizontal swipes spin the board (SwipeSpin).
+  const { gl } = useThree();
+  useEffect(() => {
+    if (!touch) return;
+    // R3F's wrapper divs and OrbitControls both set touch-action: none; relax the whole chain up to the section.
+    const apply = () => {
+      let el: HTMLElement | null = gl.domElement;
+      for (let i = 0; el && i < 3; i++, el = el.parentElement) el.style.touchAction = 'pan-y';
+    };
+    apply();
+    const id = requestAnimationFrame(apply); // after any late connect()
+    return () => cancelAnimationFrame(id);
+  }, [touch, gl]);
   const view = monitorView(size.width / size.height, wide);
 
   // Remember where the camera is when a dive starts, so it flies from the user's current angle.
   useEffect(() => {
+    // The port's world position depends on how the board is turned (portrait / swiped).
+    const port = toWorld(PORT_POS);
+    const dive = toWorld(DIVE);
     if (mode === 'computer' && progress.current < 0.01 && controls.current) {
-      from.current = { pos: camera.position.clone(), target: controls.current.target.clone() };
+      from.current = { pos: camera.position.clone(), target: controls.current.target.clone(), port, dive };
     } else if (mode === 'board') {
-      from.current = { pos: home.clone(), target: ORIGIN.clone() };
+      from.current = { pos: home.clone(), target: ORIGIN.clone(), port, dive };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, camera, progress]);
@@ -114,8 +141,8 @@ function Rig({
       const target = new THREE.Vector3();
       if (p < 0.5) {
         const t = ease(clamp01(p / 0.5));
-        camera.position.lerpVectors(from.current.pos, DIVE, t);
-        target.lerpVectors(from.current.target, PORT_POS, t);
+        camera.position.lerpVectors(from.current.pos, from.current.dive, t);
+        target.lerpVectors(from.current.target, from.current.port, t);
       } else {
         const t = ease(clamp01((p - 0.5) / 0.5));
         camera.position.lerpVectors(FAR, view.pos, t);
@@ -128,9 +155,11 @@ function Rig({
     }
 
     if (stage.current === 'board') {
-      c.autoRotate = !paused && !interacted.current && hoverState.n === 0;
-      c.target.x = THREE.MathUtils.damp(c.target.x, chipTarget.x, 4, dt);
-      c.target.z = THREE.MathUtils.damp(c.target.z, chipTarget.z, 4, dt);
+      // Phones: no camera auto-orbit (it would swing the upright board sideways); swipes spin the board instead.
+      c.autoRotate = !touch && !paused && !interacted.current && hoverState.n === 0;
+      const t = toWorld(chipTarget);
+      c.target.x = THREE.MathUtils.damp(c.target.x, t.x, 4, dt);
+      c.target.z = THREE.MathUtils.damp(c.target.z, t.z, 4, dt);
     } else {
       c.autoRotate = false;
     }
@@ -159,6 +188,52 @@ function Rig({
       maxAzimuthAngle={board ? Infinity : 0.35}
     />
   );
+}
+
+/** Phones: a horizontal one-finger swipe spins the board; vertical swipes are left to the page (touch-action: pan-y). */
+function SwipeSpin({ active }: { active: boolean }) {
+  const { gl } = useThree();
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  useEffect(() => {
+    const el = gl.domElement;
+    let start: { x: number; y: number; lastX: number; lastT: number; v: number } | null = null;
+    let axis: 'x' | 'y' | null = null;
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch' || !activeRef.current) return;
+      start = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: e.timeStamp, v: 0 };
+      axis = null;
+    };
+    const move = (e: PointerEvent) => {
+      if (!start || e.pointerType !== 'touch') return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (!axis && Math.hypot(dx, dy) > 8) axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (axis !== 'x') return;
+      const step = e.clientX - start.lastX;
+      const dtMs = Math.max(1, e.timeStamp - start.lastT);
+      boardSpin.target += step * 0.012;
+      start.v = step / dtMs;
+      start.lastX = e.clientX;
+      start.lastT = e.timeStamp;
+    };
+    const up = () => {
+      if (start && axis === 'x') boardSpin.target += start.v * 0.012 * 180; // a little inertia
+      start = null;
+      axis = null;
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+    };
+  }, [gl]);
+  return null;
 }
 
 export default function Scene3D({
@@ -200,6 +275,7 @@ export default function Scene3D({
         <ComputerScene progress={progress} sites={sites} activeId={activeSite} onTab={onTab} mobile={mobile} />
       )}
 
+      <SwipeSpin active={stage === 'board' && mode === 'board'} />
       <Rig
         mode={mode}
         progress={progress}
