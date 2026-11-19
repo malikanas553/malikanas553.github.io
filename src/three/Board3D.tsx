@@ -4,6 +4,7 @@ import { Html, Line, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { projects, type Project } from '../data/projects';
 import { theme } from '../theme';
+import { BoardParts } from './BoardParts';
 
 export const COPPER = theme.copper;
 export const SIGNAL = theme.signal;
@@ -363,6 +364,7 @@ export function BoardScene({
   return (
     <group>
       <PCB />
+      <BoardParts />
       <MCU df={portrait ? 12 : df} labels={labels} active={aboutOpen} onAbout={onAbout} />
       <WebPort onWeb={onWeb} speed={portSpeed} df={df} labels={labels} />
       {layout.map((item, i) => (
