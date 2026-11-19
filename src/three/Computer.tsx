@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
@@ -22,6 +22,7 @@ function BrowserChrome({ sites, activeId, onTab, ready }: { sites: Project[]; ac
   const [visited, setVisited] = useState<string[]>([active.id]);
   const [loading, setLoading] = useState<Record<string, boolean>>({ [active.id]: true });
   const [reloadKey, setReloadKey] = useState(0);
+  const retried = useRef<Record<string, boolean>>({});
 
   const open = (id: string) => {
     if (!visited.includes(id)) {
@@ -30,6 +31,41 @@ function BrowserChrome({ sites, activeId, onTab, ready }: { sites: Project[]; ac
     }
     onTab(id);
   };
+
+  // The active site can also be chosen from outside the tab strip (project reel, scene list):
+  // make sure its iframe gets mounted too.
+  useEffect(() => {
+    if (!visited.includes(active.id)) {
+      setVisited((v) => [...v, active.id]);
+      setLoading((l) => ({ ...l, [active.id]: true }));
+    }
+  }, [active.id, visited]);
+
+  // Iframes unmount while the screen is off; when it powers on again they reload from scratch,
+  // so mark them loading (screenshot shows) instead of flashing a blank page.
+  useEffect(() => {
+    if (ready) {
+      setLoading(Object.fromEntries(visited.map((id) => [id, true])));
+      retried.current = {};
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  // Watchdog: a load that stalls (slow mobile data) is retried once, then the page is shown anyway,
+  // so the site never stays invisible behind the screenshot.
+  useEffect(() => {
+    if (!ready || !loading[active.id]) return;
+    const id = active.id;
+    const t = setTimeout(() => {
+      if (!retried.current[id]) {
+        retried.current[id] = true;
+        setReloadKey((k) => k + 1);
+      } else {
+        setLoading((l) => ({ ...l, [id]: false }));
+      }
+    }, 9000);
+    return () => clearTimeout(t);
+  }, [ready, active.id, loading, reloadKey]);
   const host = (url?: string) => (url ?? '').replace(/^https?:\/\//, '').replace(/\/$/, '');
 
   return (

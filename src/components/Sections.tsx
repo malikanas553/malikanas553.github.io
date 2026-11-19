@@ -137,13 +137,13 @@ export function Pinout() {
           <p className="mb-3 rounded border border-signal/30 bg-board-2 px-3 py-2 font-mono text-xs text-silk-mute lg:border-0 lg:bg-transparent lg:p-0">
             <span className="text-signal">{active.id}</span> <span className="text-silk">{active.name}</span> → {note}
           </p>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => {
               const on = lit.has(p.id);
               return (
                 <li
                   key={p.id}
-                  className={`items-center gap-3 rounded border px-3 py-2 text-sm transition duration-300 ${
+                  className={`min-w-0 items-center gap-3 rounded border px-3 py-2 text-sm transition duration-300 ${
                     on ? 'flex border-signal/70 bg-signal/10 text-silk shadow-[0_0_18px_rgba(77,163,255,0.15)]' : 'hidden border-board-line bg-board-2 text-silk-mute opacity-40 sm:flex'
                   }`}
                 >

@@ -66,3 +66,6 @@ body {
 .reel { scrollbar-width: thin; scrollbar-color: #8f6c2c transparent; }
 .reel::-webkit-scrollbar { height: 6px; }
 .reel::-webkit-scrollbar-thumb { background: #8f6c2c; border-radius: 3px; }
+
+/* never let a stray wide element make the whole page scroll sideways on phones */
+html, body { overflow-x: clip; }
