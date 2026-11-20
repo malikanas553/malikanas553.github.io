@@ -134,7 +134,7 @@ function Card({ c, i }: { c: (typeof CARDS)[number]; i: number }) {
   );
 }
 
-const GETS = ['Responsive on every screen size', 'Source code on GitHub, yours to keep', 'A live preview link from day one', 'Tested on phones and desktop before launch'];
+const GETS = ['Responsive on every screen size', 'Clean, well-structured code you own', 'A live preview link from day one', 'Tested on phones and desktop before launch'];
 
 export function Services() {
   return (

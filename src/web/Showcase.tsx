@@ -165,11 +165,6 @@ export function Showcase() {
                     Open live ↗
                   </a>
                 )}
-                {p.repo && (
-                  <a href={p.repo} target="_blank" rel="noreferrer" className="rounded-full border border-board-line px-4 py-2 text-sm text-silk-dim transition hover:border-signal hover:text-signal">
-                    Source code
-                  </a>
-                )}
               </div>
             </motion.div>
           </AnimatePresence>
