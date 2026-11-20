@@ -13,45 +13,12 @@ import { Head, mail } from './ui';
  * Content is drawn only from the CV / LinkedIn / old portfolio data already in src/data.
  */
 
-const BENTO: { name: string; note: string; span: string; glow: string }[] = [
-  { name: 'Laravel', note: 'eTech · URIT', span: 'col-span-2 row-span-2', glow: 'from-[#ff2d20]/25' },
-  { name: 'PHP', note: 'back-end APIs', span: 'col-span-2 sm:col-span-1', glow: 'from-[#777bb4]/30' },
-  { name: 'MySQL', note: 'data & search', span: 'col-span-2 sm:col-span-1', glow: 'from-[#00758f]/30' },
-  { name: 'Tailwind CSS', note: 'URIT', span: 'col-span-2', glow: 'from-[#38bdf8]/25' },
-  { name: 'JavaScript', note: 'front end', span: 'col-span-2 sm:col-span-1', glow: 'from-[#f7df1e]/20' },
-  { name: 'Blade', note: 'templates', span: 'col-span-1', glow: 'from-[#ff2d20]/15' },
-  { name: 'Git / GitHub', note: 'version control', span: 'col-span-1', glow: 'from-[#f05032]/20' },
-  { name: 'GitHub Pages', note: 'deploys', span: 'col-span-2 sm:col-span-1', glow: 'from-signal/25' },
-  { name: 'Linux', note: 'servers & tooling', span: 'col-span-2 sm:col-span-1', glow: 'from-copper/20' },
-];
-
 const PROCESS = [
   { n: '01', t: 'Discover', d: 'We talk through what the site needs to do and who it is for.', icon: '◎' },
   { n: '02', t: 'Design', d: 'Layout and content structure, agreed before any code.', icon: '▦' },
   { n: '03', t: 'Build', d: 'Responsive build, with a live preview link as it grows.', icon: '⌘' },
   { n: '04', t: 'Launch', d: 'Deployed, tested on phones and desktop, handed over.', icon: '⇪' },
 ];
-
-function Stack() {
-  return (
-    <section className="py-24">
-      <div className="wrap">
-        <Head k="Toolbox" t="The stack behind the sites" />
-        <div className="grid auto-rows-[96px] grid-cols-2 gap-3 sm:auto-rows-[110px] sm:grid-cols-4">
-          {BENTO.map((b, i) => (
-            <Reveal key={b.name} delay={i * 0.04} className={b.span}>
-              <div className={`group relative flex h-full flex-col justify-end overflow-hidden rounded-2xl border border-board-line bg-gradient-to-br ${b.glow} to-board-2/40 p-4 transition duration-300 hover:-translate-y-1 hover:border-silk-mute`}>
-                <span className="absolute right-3 top-3 font-mono text-[10px] text-silk-mute opacity-0 transition group-hover:opacity-100">0{i + 1}</span>
-                <p className={`font-bold tracking-tight text-silk ${i === 0 ? 'text-3xl sm:text-4xl' : 'text-lg'}`}>{b.name}</p>
-                <p className="text-xs text-silk-mute">{b.note}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 function Process() {
   const ref = useRef<HTMLDivElement>(null);
@@ -129,7 +96,6 @@ export default function WebApp() {
       <Hero />
       <Showcase />
       <Services />
-      <Stack />
       <Process />
       <Estimator />
       <Contact />
