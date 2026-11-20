@@ -192,7 +192,7 @@ export default function ThreeApp() {
         </Suspense>
 
         {/* overlay UI */}
-        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between p-4 sm:p-6">
+        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between p-4 pt-16 sm:p-6 sm:pt-16 lg:pt-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="pointer-events-auto max-w-md">
               <p className="silk-label"><span className="text-signal">●</span> {atComputer ? 'web projects · live' : 'interactive board'}</p>

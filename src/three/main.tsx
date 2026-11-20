@@ -1,10 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import ThreeApp from './ThreeApp';
+import App from '../App';
 import '../index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ThreeApp />
+    <App />
   </React.StrictMode>,
 );
