@@ -1,161 +1,118 @@
-import { useEffect, useRef, useState } from 'react';
-import { motion, useInView } from 'framer-motion';
-import { Reveal } from '../components/Bits';
-import { Head } from './ui';
+import { useRef } from 'react';
+import { useInView } from 'framer-motion';
+import { DrawPath, Kicker, NextUp, Reveal, RiseText, wrap } from './kit';
 
-const spring = { type: 'spring', stiffness: 260, damping: 22 } as const;
+export type Need = 'site' | 'forms' | 'dashboard' | 'refresh';
 
-/** Mini wireframe of a landing page that assembles itself. */
-function PageBuild({ on }: { on: boolean }) {
-  const s = (i: number) => ({ ...spring, delay: on ? i * 0.12 : 0 });
-  return (
-    <div className="relative h-full space-y-2 p-3">
-      <motion.div animate={{ y: on ? 0 : -14, opacity: on ? 1 : 0.15 }} transition={s(0)} className="flex items-center gap-1.5">
-        <span className="h-2 w-6 rounded bg-signal" />
-        <span className="ml-auto h-1.5 w-5 rounded bg-silk-mute/60" />
-        <span className="h-1.5 w-5 rounded bg-silk-mute/60" />
-        <span className="h-1.5 w-5 rounded bg-silk-mute/60" />
-      </motion.div>
-      <motion.div animate={{ scaleX: on ? 1 : 0.3, opacity: on ? 1 : 0.15 }} transition={s(1)} className="h-3 w-3/4 origin-left rounded bg-silk/80" />
-      <motion.div animate={{ scaleX: on ? 1 : 0.2, opacity: on ? 1 : 0.15 }} transition={s(2)} className="h-1.5 w-2/3 origin-left rounded bg-silk-mute/60" />
-      <motion.div animate={{ scale: on ? 1 : 0.4, opacity: on ? 1 : 0.15 }} transition={s(3)} className="h-4 w-14 rounded-full bg-copper" />
-      <div className="grid grid-cols-3 gap-1.5 pt-1">
-        {[0, 1, 2].map((i) => (
-          <motion.div key={i} animate={{ y: on ? 0 : 12, opacity: on ? 1 : 0.15 }} transition={s(4 + i)} className="h-7 rounded bg-board-line" />
-        ))}
-      </div>
-    </div>
-  );
+/** Tells the brief form below which option to pre-select, then scrolls to it. */
+export function pickNeed(n: Need) {
+  window.dispatchEvent(new CustomEvent<Need>('brief:need', { detail: n }));
+  document.getElementById('brief')?.scrollIntoView({ behavior: 'smooth' });
 }
 
-/** Requests and responses streaming in. */
-function ApiBuild({ on }: { on: boolean }) {
-  const rows = [
-    ['GET', '/users', '200'],
-    ['POST', '/orders', '201'],
-    ['GET', '/search?q=', '200'],
-    ['PUT', '/admin/1', '200'],
-  ];
-  return (
-    <div className="space-y-1.5 p-3 font-mono text-[10px]">
-      {rows.map(([m, p, c], i) => (
-        <motion.div key={p} animate={{ x: on ? 0 : -20, opacity: on ? 1 : 0.15 }} transition={{ ...spring, delay: on ? i * 0.15 : 0 }} className="flex gap-2">
-          <span className={m === 'GET' ? 'text-signal' : m === 'POST' ? 'text-ok' : 'text-copper'}>{m}</span>
-          <span className="flex-1 truncate text-silk-dim">{p}</span>
-          <motion.span animate={{ opacity: on ? 1 : 0 }} transition={{ delay: on ? i * 0.15 + 0.25 : 0 }} className="text-ok">{c}</motion.span>
-        </motion.div>
-      ))}
-      <motion.div animate={{ opacity: on ? 1 : 0.15 }} className="mt-2 rounded border border-board-line p-1.5 text-silk-mute">
-        {'{ "ok": true, "items": 24 }'}
-      </motion.div>
-    </div>
-  );
-}
+/* small hand-drawn icons */
+const Icon: Record<Need, (on: boolean) => JSX.Element> = {
+  site: (on) => (
+    <>
+      <DrawPath on={on} duration={1.1} d="M6 10 C 6 8, 7 7, 9 7 L 55 6.5 C 57 6.5, 58 8, 58 10 L 58.5 46 C 58.5 48, 57 49, 55 49 L 9 49.5 C 7 49.5, 6 48, 6 46 Z" />
+      <DrawPath on={on} duration={1.1} d="M6 16 L 58 15.5" />
+      <DrawPath on={on} duration={1.1} d="M14 25 L 36 24.5 M14 31 L 30 31 M14 39 C 18 38, 22 38.5, 26 38.5" />
+      <DrawPath on={on} duration={1.1} d="M42 24 L 51 24 L 51 40 L 42 40.5 Z" />
+    </>
+  ),
+  forms: (on) => (
+    <>
+      <DrawPath on={on} duration={1.1} d="M10 8 L 54 7 L 54.5 52 L 10.5 52.5 Z" />
+      <DrawPath on={on} duration={1.1} d="M17 18 L 47 17.5 M17 27 L 47 27 M17 36 L 37 36" />
+      <DrawPath on={on} duration={1.1} d="M38 44 L 43 49 L 52 38" />
+    </>
+  ),
+  dashboard: (on) => (
+    <>
+      <DrawPath on={on} duration={1.1} d="M6 8 L 58 7.5 L 58 50 L 6.5 50.5 Z" />
+      <DrawPath on={on} duration={1.1} d="M18 8 L 18.5 50" />
+      <DrawPath on={on} duration={1.1} d="M26 42 L 26 33 M34 42 L 34 26 M42 42 L 42 30 M50 42 L 50 20" />
+    </>
+  ),
+  refresh: (on) => (
+    <>
+      <DrawPath on={on} duration={1.1} d="M48 18 C 43 10, 31 7, 22 12 C 12 18, 10 32, 17 41 C 24 50, 39 51, 47 43" />
+      <DrawPath on={on} duration={1.1} d="M40 17 L 49 18.5 L 50 9" />
+      <DrawPath on={on} duration={1.1} d="M28 26 L 31 34 L 40 22" />
+    </>
+  ),
+};
 
-/** Build → push → deploy → live. */
-function DeployBuild({ on }: { on: boolean }) {
-  const steps = ['build', 'git push', 'deploy', 'live'];
-  return (
-    <div className="p-3 font-mono text-[10px]">
-      <div className="space-y-1.5">
-        {steps.map((s, i) => (
-          <motion.div key={s} animate={{ opacity: on ? 1 : 0.2 }} transition={{ delay: on ? i * 0.35 : 0 }} className="flex items-center gap-2">
-            <motion.span
-              animate={{ backgroundColor: on ? '#3ddc84' : '#24305a' }}
-              transition={{ delay: on ? i * 0.35 + 0.2 : 0 }}
-              className="h-2 w-2 rounded-full"
-            />
-            <span className={i === 3 ? 'text-ok' : 'text-silk-dim'}>{i === 3 ? '✓ live at your-site.com' : s}</span>
-          </motion.div>
-        ))}
-      </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-board-line">
-        <motion.div animate={{ scaleX: on ? 1 : 0 }} transition={{ duration: on ? 1.4 : 0.2, ease: 'easeInOut' }} className="h-full origin-left bg-gradient-to-r from-signal to-ok" />
-      </div>
-    </div>
-  );
-}
-
-const CARDS = [
+const SERVICES: { id: Need; title: string; text: string; tint: string; span: string }[] = [
   {
-    t: 'Landing pages',
-    d: 'Responsive landing pages for a product, course or business, like the eTech and URIT sites.',
-    tags: ['Laravel', 'Blade', 'Tailwind'],
-    Demo: PageBuild,
-    hue: 'from-signal/25',
+    id: 'site',
+    title: 'A website that brings in customers',
+    text: 'A clear, good-looking site that explains what you do and makes it easy to get in touch, whether it’s one page or a few.',
+    tint: 'bg-[#f6e3d6]',
+    span: 'lg:col-span-7',
   },
   {
-    t: 'Back-end & APIs',
-    d: 'APIs, databases, search, admin panels and user management behind your site.',
-    tags: ['PHP', 'MySQL', 'REST'],
-    Demo: ApiBuild,
-    hue: 'from-ok/20',
+    id: 'forms',
+    title: 'Bookings, sign-ups & contact forms',
+    text: 'Let people book, register or message you straight from your site, and get it all in your inbox.',
+    tint: 'bg-[#e4e9dc]',
+    span: 'lg:col-span-5',
   },
   {
-    t: 'Deploy & hand-over',
-    d: 'Code on GitHub and a live link you can share from day one, then a clean hand-over.',
-    tags: ['Git', 'GitHub Pages'],
-    Demo: DeployBuild,
-    hue: 'from-copper/25',
+    id: 'dashboard',
+    title: 'A dashboard to run things yourself',
+    text: 'Update your content, manage customers or see sign-ups yourself, without calling anyone.',
+    tint: 'bg-[#e6e2f0]',
+    span: 'lg:col-span-5',
+  },
+  {
+    id: 'refresh',
+    title: 'Fixing or refreshing your current site',
+    text: 'Already have a website that feels dated, slow or broken on phones? I’ll bring it up to date.',
+    tint: 'bg-[#f3e8c9]',
+    span: 'lg:col-span-7',
   },
 ];
 
-function Card({ c, i }: { c: (typeof CARDS)[number]; i: number }) {
+function ServiceIcon({ id, tint }: { id: Need; tint: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const seen = useInView(ref, { amount: 0.6 });
-  const [hover, setHover] = useState(false);
-  const [touch, setTouch] = useState(false);
-  useEffect(() => setTouch(window.matchMedia('(hover: none)').matches), []);
-  // on touch screens it builds when scrolled into view; with a mouse, on hover
-  const on = touch ? seen : hover;
-  const { Demo } = c;
+  const seen = useInView(ref, { once: true, margin: '-40px' });
   return (
-    <Reveal delay={i * 0.08} className="h-full">
-      <div
-        ref={ref}
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
-        className="group relative h-full overflow-hidden rounded-3xl border border-board-line bg-board-2/40 p-6 transition duration-300 hover:-translate-y-1 hover:border-signal/50"
-      >
-        <div className={`pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b ${c.hue} to-transparent opacity-60 transition group-hover:opacity-100`} />
-        <div className="relative h-40 overflow-hidden rounded-xl border border-board-line bg-board/90">
-          <Demo on={on} />
-        </div>
-        <h3 className="relative mt-6 text-xl font-bold text-silk">{c.t}</h3>
-        <p className="relative mt-2 text-sm text-silk-dim">{c.d}</p>
-        <div className="relative mt-4 flex flex-wrap gap-1.5">
-          {c.tags.map((t) => (
-            <span key={t} className="rounded-full bg-board px-2.5 py-0.5 font-mono text-[10px] text-silk-mute">{t}</span>
-          ))}
-        </div>
-        <p className="relative mt-4 font-mono text-[10px] text-silk-mute">{touch ? '' : on ? 'building…' : 'hover to build ↺'}</p>
-      </div>
-    </Reveal>
+    <div ref={ref} className={`grid h-16 w-16 place-items-center rounded-2xl ${tint}`}>
+      <svg viewBox="0 0 64 58" className="h-10 w-10 text-[#1d1b18]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {Icon[id](seen)}
+      </svg>
+    </div>
   );
 }
 
-const GETS = ['Responsive on every screen size', 'Clean, well-structured code you own', 'A live preview link from day one', 'Tested on phones and desktop before launch'];
-
 export function Services() {
   return (
-    <section className="relative py-24">
-      <div className="wrap">
-        <Head k="What I build" t="Pick what you need" s="Hover a card to watch it come together." />
-        <div className="grid gap-5 md:grid-cols-3">
-          {CARDS.map((c, i) => (
-            <Card key={c.t} c={c} i={i} />
+    <section id="services" className="scroll-mt-16 border-t border-[#e3ddd2] py-24">
+      <div className={wrap}>
+        <div className="max-w-3xl">
+          <Kicker n="iii.">What I make</Kicker>
+          <RiseText className="wl-serif text-4xl font-medium leading-[1.08] tracking-tight text-[#1d1b18] sm:text-6xl" lines={['What I can make', 'for you.']} />
+        </div>
+        <div className="mt-14 grid gap-5 lg:grid-cols-12">
+          {SERVICES.map((s, i) => (
+            <Reveal key={s.id} delay={(i % 2) * 0.08} className={s.span}>
+              <div className="group flex h-full flex-col rounded-[22px] border border-[#e3ddd2] bg-[#fffdf9] p-7 transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(60,40,20,0.10)] sm:p-9">
+                <ServiceIcon id={s.id} tint={s.tint} />
+                <h3 className="wl-serif mt-7 text-2xl font-medium leading-snug text-[#1d1b18] sm:text-[1.75rem]">{s.title}</h3>
+                <p className="mt-3 flex-1 text-[#5f5a52]">{s.text}</p>
+                <button
+                  type="button"
+                  onClick={() => pickNeed(s.id)}
+                  className="mt-7 inline-flex items-center gap-2 self-start text-sm font-medium text-[#1d1b18] underline decoration-[#d4673a] decoration-2 underline-offset-4 transition hover:text-[#d4673a]"
+                >
+                  Sounds like me <span className="transition group-hover:translate-x-1">→</span>
+                </button>
+              </div>
+            </Reveal>
           ))}
         </div>
-        <Reveal>
-          <ul className="mt-10 grid gap-3 rounded-2xl border border-dashed border-board-line p-5 sm:grid-cols-2 lg:grid-cols-4">
-            {GETS.map((g) => (
-              <li key={g} className="flex items-start gap-2 text-sm text-silk-dim">
-                <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-ok/20 text-[10px] text-ok">✓</span>
-                {g}
-              </li>
-            ))}
-          </ul>
-        </Reveal>
+        <NextUp href="#expect">what working with me feels like</NextUp>
       </div>
     </section>
   );

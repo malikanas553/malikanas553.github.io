@@ -13,7 +13,7 @@ const META: Record<SiteMode, { title: string; desc: string }> = {
   },
   web: {
     title: 'Malik Babiker · Web Developer',
-    desc: 'Websites and back-end APIs built with Laravel, PHP, MySQL, JavaScript and Tailwind CSS.',
+    desc: 'Websites for small businesses, courses and startups: designed and built by Malik Babiker.',
   },
 };
 
@@ -36,6 +36,8 @@ export default function App() {
 
   useEffect(() => {
     document.title = META[mode].title;
+    document.body.classList.toggle('web-light', mode === 'web');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'web' ? '#f5f1ea' : '#0a0e1a');
     document.querySelector('meta[name="description"]')?.setAttribute('content', META[mode].desc);
     try {
       localStorage.setItem(KEY, mode);
@@ -73,7 +75,7 @@ export default function App() {
         {wiping && (
           <motion.div
             key="wipe"
-            className="pointer-events-none fixed inset-0 z-[80] bg-board"
+            className={`pointer-events-none fixed inset-0 z-[80] ${mode === 'web' ? 'bg-board' : 'bg-[#f5f1ea]'}`}
             initial={{ clipPath: 'inset(0 0 100% 0)' }}
             animate={{ clipPath: 'inset(0 0 0% 0)' }}
             exit={{ clipPath: 'inset(100% 0 0 0)' }}
