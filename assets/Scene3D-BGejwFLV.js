@@ -1,4 +1,4 @@
-import{r as q,k as Hp,j as k,l as nM}from"./index-BA15sg23.js";import{a as iM}from"./Bits-DCkfkOhd.js";import{t as jt}from"./ThreeApp-eA9Hm1IW.js";/**
+import{r as q,k as Hp,j as k,l as nM}from"./index-BZPzSbIF.js";import{a as iM}from"./profile-DcMwCnac.js";import{t as jt}from"./ThreeApp-CDcWE-3m.js";/**
  * @license
  * Copyright 2010-2024 Three.js Authors
  * SPDX-License-Identifier: MIT
