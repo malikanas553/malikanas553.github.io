@@ -15,7 +15,7 @@ import { Head, mail } from './ui';
 
 const BENTO: { name: string; note: string; span: string; glow: string }[] = [
   { name: 'Laravel', note: 'eTech · URIT', span: 'col-span-2 row-span-2', glow: 'from-[#ff2d20]/25' },
-  { name: 'PHP', note: 'APIs @ Etooplay', span: 'col-span-2 sm:col-span-1', glow: 'from-[#777bb4]/30' },
+  { name: 'PHP', note: 'back-end APIs', span: 'col-span-2 sm:col-span-1', glow: 'from-[#777bb4]/30' },
   { name: 'MySQL', note: 'data & search', span: 'col-span-2 sm:col-span-1', glow: 'from-[#00758f]/30' },
   { name: 'Tailwind CSS', note: 'URIT', span: 'col-span-2', glow: 'from-[#38bdf8]/25' },
   { name: 'JavaScript', note: 'front end', span: 'col-span-2 sm:col-span-1', glow: 'from-[#f7df1e]/20' },

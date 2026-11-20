@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { profile } from '../data/profile';
 import { mail } from './ui';
 
-const INNER = ['Laravel', 'PHP', 'MySQL', 'Tailwind'];
-const OUTER = ['JavaScript', 'Blade', 'Git', 'GitHub Pages', 'REST APIs', 'Linux'];
+type Logo = { name: string; file: string };
+const lg = (name: string, file: string): Logo => ({ name, file: `/media/logos/${file}.svg` });
+// front end on the inner ring, back end on the outer one
+const INNER = [lg('HTML5', 'html5'), lg('CSS3', 'css3'), lg('JavaScript', 'javascript'), lg('Tailwind CSS', 'tailwindcss')];
+const OUTER = [lg('PHP', 'php'), lg('Laravel', 'laravel'), lg('MySQL', 'mysql')];
 const WORDS = ['landing pages', 'back-end APIs', 'web apps'];
 
-/** A ring of badges that rotates around the photo; each badge counter-rotates to stay upright. */
-function Ring({ items, radius, dur, reverse, accent }: { items: string[]; radius: string; dur: number; reverse?: boolean; accent: 'signal' | 'copper' }) {
+/** A ring of stack logos that rotates around the photo; each logo counter-rotates to stay upright. */
+function Ring({ items, radius, dur, reverse, accent }: { items: Logo[]; radius: string; dur: number; reverse?: boolean; accent: 'signal' | 'copper' }) {
   const spin = reverse ? 'spin-ccw' : 'spin-cw';
   const counter = reverse ? 'spin-cw' : 'spin-ccw';
   return (
@@ -23,17 +26,18 @@ function Ring({ items, radius, dur, reverse, accent }: { items: string[]; radius
           const a = (360 / items.length) * i;
           return (
             <div
-              key={t}
+              key={t.name}
               className="absolute left-1/2 top-1/2"
               style={{ transform: `rotate(${a}deg) translateX(${radius}) rotate(${-a}deg)` }}
             >
               <div className={counter} style={{ ['--dur' as string]: `${dur}s` }}>
                 <span
-                  className={`block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border bg-board/90 px-2.5 py-1 font-mono text-[10px] shadow-lg backdrop-blur sm:px-3 sm:text-xs ${
-                    accent === 'signal' ? 'border-signal/50 text-signal shadow-signal/20' : 'border-copper/50 text-copper shadow-copper/20'
+                  title={t.name}
+                  className={`grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl border-2 bg-[#eef2ff] p-2 shadow-lg sm:h-14 sm:w-14 sm:p-2.5 ${
+                    accent === 'signal' ? 'border-signal/40 shadow-signal/20' : 'border-copper/40 shadow-copper/20'
                   }`}
                 >
-                  {t}
+                  <img src={t.file} alt={t.name} className="h-full w-full object-contain" draggable={false} />
                 </span>
               </div>
             </div>
@@ -45,24 +49,9 @@ function Ring({ items, radius, dur, reverse, accent }: { items: string[]; radius
 }
 
 function Orbit() {
-  // gentle 3D tilt that follows the mouse (desktop only; touch devices never fire mousemove here)
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const rx = useSpring(useTransform(my, [-0.5, 0.5], [10, -10]), { stiffness: 120, damping: 18 });
-  const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-12, 12]), { stiffness: 120, damping: 18 });
   return (
     <motion.div
       className="relative mx-auto aspect-square w-full max-w-[340px] [--r1:102px] [--r2:132px] sm:max-w-[460px] sm:[--r1:150px] sm:[--r2:215px]"
-      style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
-      onMouseMove={(e) => {
-        const b = e.currentTarget.getBoundingClientRect();
-        mx.set((e.clientX - b.left) / b.width - 0.5);
-        my.set((e.clientY - b.top) / b.height - 0.5);
-      }}
-      onMouseLeave={() => {
-        mx.set(0);
-        my.set(0);
-      }}
       initial={{ opacity: 0, scale: 0.85 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
@@ -118,20 +107,12 @@ function Cycling() {
 }
 
 export function Hero() {
-  const gx = useMotionValue(50);
-  const gy = useMotionValue(30);
-  const bg = useTransform([gx, gy], ([x, y]) => `radial-gradient(600px circle at ${x}% ${y}%, rgba(77,163,255,0.13), transparent 60%)`);
   const line1 = ['I', 'build'];
   return (
     <section
       className="relative overflow-hidden pb-20 pt-24 sm:pt-28"
-      onMouseMove={(e) => {
-        const b = e.currentTarget.getBoundingClientRect();
-        gx.set(((e.clientX - b.left) / b.width) * 100);
-        gy.set(((e.clientY - b.top) / b.height) * 100);
-      }}
     >
-      <motion.div className="pointer-events-none absolute inset-0" style={{ background: bg }} aria-hidden />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(600px_circle_at_70%_30%,rgba(77,163,255,0.13),transparent_60%)]" aria-hidden />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(36,48,90,0.35)_1px,transparent_1px),linear-gradient(90deg,rgba(36,48,90,0.35)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" aria-hidden />
 
       <div className="wrap relative grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-6">
@@ -187,7 +168,7 @@ export function Hero() {
             {[
               ['2', 'live sites'],
               ['Laravel', 'main stack'],
-              ['APIs', 'Etooplay intern'],
+              ['Full stack', 'front + back end'],
             ].map(([v, l]) => (
               <div key={l}>
                 <dt className="text-xl font-bold text-silk sm:text-2xl">{v}</dt>

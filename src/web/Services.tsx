@@ -86,7 +86,7 @@ const CARDS = [
   },
   {
     t: 'Back-end & APIs',
-    d: 'APIs, search, admin and user management: the work I did as a back-end intern at Etooplay.',
+    d: 'APIs, databases, search, admin panels and user management behind your site.',
     tags: ['PHP', 'MySQL', 'REST'],
     Demo: ApiBuild,
     hue: 'from-ok/20',
