@@ -4,6 +4,8 @@ import type { Project } from '../data/projects';
 import { Reveal } from '../components/Bits';
 import { Chrome, Head, WEB } from './ui';
 
+const LIVE = WEB.filter((w) => w.live);
+
 type Device = 'desktop' | 'tablet' | 'phone';
 /** CSS width each device renders the live site at, and the frame's aspect ratio. */
 const DEV: Record<Device, { w: number; ratio: number; label: string; icon: string }> = {
@@ -51,39 +53,9 @@ function LiveFrame({ p, device }: { p: Project; device: Device }) {
   );
 }
 
-/** Etooplay has no public site: show the kind of API work instead. */
-function ApiConsole() {
-  const lines = [
-    ['GET', '/api/search?q=…', '200', '38ms'],
-    ['POST', '/api/users', '201', '52ms'],
-    ['PUT', '/admin/users/:id', '200', '41ms'],
-    ['GET', '/api/content?page=2', '200', '29ms'],
-    ['DELETE', '/admin/sessions/:id', '204', '18ms'],
-  ];
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const id = window.setInterval(() => setN((v) => (v + 1) % (lines.length + 3)), 700);
-    return () => window.clearInterval(id);
-  }, [lines.length]);
-  return (
-    <div className="h-full w-full overflow-hidden bg-[#070a14] p-4 font-mono text-[11px] leading-6 sm:p-6 sm:text-sm">
-      <p className="text-silk-mute">$ tail -f api.log</p>
-      {lines.slice(0, Math.min(n, lines.length)).map(([m, path, code, t]) => (
-        <motion.p key={path} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="flex gap-3 whitespace-nowrap">
-          <span className={m === 'GET' ? 'text-signal' : m === 'POST' ? 'text-ok' : m === 'DELETE' ? 'text-[#ff6b6b]' : 'text-copper'}>{m.padEnd(6)}</span>
-          <span className="min-w-0 flex-1 truncate text-silk-dim">{path}</span>
-          <span className="text-ok">{code}</span>
-          <span className="hidden text-silk-mute sm:inline">{t}</span>
-        </motion.p>
-      ))}
-      <span className="inline-block h-4 w-2 animate-pulse bg-signal align-middle" />
-    </div>
-  );
-}
-
 function DeviceFrame({ p, device }: { p: Project; device: Device }) {
   const d = DEV[device];
-  const url = p.live ? new URL(p.live).host + new URL(p.live).pathname : 'internal API · Etooplay';
+  const url = p.live ? new URL(p.live).host + new URL(p.live).pathname : '';
   const maxW = device === 'desktop' ? '100%' : device === 'tablet' ? '420px' : '230px';
   return (
     <motion.div layout transition={{ type: 'spring', stiffness: 160, damping: 22 }} className="mx-auto w-full" style={{ maxWidth: maxW }}>
@@ -91,7 +63,7 @@ function DeviceFrame({ p, device }: { p: Project; device: Device }) {
         <div>
           <div className="overflow-hidden rounded-t-xl border-[6px] border-b-0 border-[#1a2036] bg-[#1a2036] shadow-[0_30px_80px_rgba(0,0,0,0.55)]">
             <Chrome url={url} />
-            <div style={{ aspectRatio: `${d.ratio}` }}>{p.live ? <LiveFrame p={p} device={device} /> : <ApiConsole />}</div>
+            <div style={{ aspectRatio: `${d.ratio}` }}><LiveFrame p={p} device={device} /></div>
           </div>
           {/* laptop base */}
           <div className="relative mx-[-4%] h-3 rounded-b-xl bg-gradient-to-b from-[#2a3150] to-[#141a2e]">
@@ -102,7 +74,7 @@ function DeviceFrame({ p, device }: { p: Project; device: Device }) {
         <div className={`overflow-hidden border-[#1a2036] bg-[#1a2036] shadow-[0_30px_80px_rgba(0,0,0,0.55)] ${device === 'phone' ? 'rounded-[2rem] border-[8px]' : 'rounded-[1.4rem] border-[10px]'}`}>
           {device === 'phone' && <div className="mx-auto mb-1 mt-0.5 h-1.5 w-16 rounded-full bg-[#0d1120]" />}
           <div className={device === 'phone' ? 'overflow-hidden rounded-[1.3rem]' : 'overflow-hidden rounded-lg'} style={{ aspectRatio: `${d.ratio}` }}>
-            {p.live ? <LiveFrame p={p} device={device} /> : <ApiConsole />}
+            <LiveFrame p={p} device={device} />
           </div>
         </div>
       )}
@@ -111,9 +83,9 @@ function DeviceFrame({ p, device }: { p: Project; device: Device }) {
 }
 
 export function Showcase() {
-  const [active, setActive] = useState(WEB[0]?.id);
+  const [active, setActive] = useState(LIVE[0]?.id);
   const [device, setDevice] = useState<Device>(() => (window.innerWidth < 640 ? 'phone' : 'desktop'));
-  const p = WEB.find((w) => w.id === active) ?? WEB[0];
+  const p = LIVE.find((w) => w.id === active) ?? LIVE[0];
 
   return (
     <section id="work" className="relative scroll-mt-16 py-24">
@@ -124,7 +96,7 @@ export function Showcase() {
         <Reveal>
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Projects">
-              {WEB.map((w, i) => (
+              {LIVE.map((w, i) => (
                 <button
                   key={w.id}
                   role="tab"
@@ -135,7 +107,7 @@ export function Showcase() {
                   {w.id === active && <motion.span layoutId="proj-pill" className="absolute inset-0 -z-0 rounded-full bg-silk" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
                   <span className="relative z-10">
                     <span className="mr-1.5 font-mono text-[10px] opacity-60">0{i + 1}</span>
-                    {w.title.split(' — ')[0].replace('Back-End APIs @ ', '')}
+                    {w.title.split(' — ')[0]}
                   </span>
                 </button>
               ))}
