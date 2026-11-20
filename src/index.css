@@ -69,3 +69,13 @@ body {
 
 /* never let a stray wide element make the whole page scroll sideways on phones */
 html, body { overflow-x: clip; }
+
+/* web mode: orbiting stack + spinning gradient borders */
+@keyframes spin360 { to { transform: rotate(360deg); } }
+.spin-cw { animation: spin360 var(--dur, 30s) linear infinite; }
+.spin-ccw { animation: spin360 var(--dur, 30s) linear infinite reverse; }
+@keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.floaty { animation: floaty 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .spin-cw, .spin-ccw, .floaty { animation: none; }
+}
