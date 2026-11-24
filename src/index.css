@@ -80,15 +80,15 @@ html, body { overflow-x: clip; }
   .spin-cw, .spin-ccw, .floaty { animation: none; }
 }
 
-/* ---------- web mode: light, paper-like ---------- */
+/* ---------- web mode: light page ---------- */
 body.web-light {
-  background: #f5f1ea;
+  background: #f6f5f2;
   background-image: none;
-  color: #1d1b18;
+  color: #121212;
   color-scheme: light;
   font-family: 'Inter', system-ui, sans-serif;
 }
-body.web-light ::selection { background: #d4673a; color: #fffdf9; }
+body.web-light ::selection { background: #2457ff; color: #ffffff; }
 .wl-serif { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
 .wl-hand { font-family: 'Caveat', 'Comic Sans MS', cursive; }
 /* subtle paper grain */

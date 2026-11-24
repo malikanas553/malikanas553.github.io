@@ -1,88 +1,51 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Arrow, RiseText, Scribble, btnGhost, btnPrimary, wrap } from './kit';
+import { motion, useReducedMotion } from 'framer-motion';
+import { btnGhost, btnPrimary, wrap } from './kit';
 
+const ease = [0.22, 1, 0.36, 1] as const;
+const LINES = ['Hi, I’m Malik.', 'I build websites that make small businesses look their best.'];
+
+/** Introduction to Malik. Enters once on load; no scroll animation. */
 export function Hero() {
-  // hand-set line breaks only where the column is wide enough; on smaller screens let it wrap naturally
-  const [wide] = useState(() => window.innerWidth >= 1024);
+  const still = useReducedMotion();
+  const rise = (i: number) =>
+    still ? {} : { initial: { y: '105%' }, animate: { y: 0 }, transition: { duration: 0.8, delay: 0.1 + i * 0.08, ease } };
+  const fade = (d: number) => (still ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { delay: d, duration: 0.6, ease } });
+
   return (
-    <section id="top" className="relative overflow-hidden pb-16 pt-24 md:pb-24 md:pt-36">
-      <div className={`${wrap} grid items-center gap-14 lg:grid-cols-[1.25fr_1fr] lg:gap-10`}>
-        <div className="min-w-0">
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.1 }}
-            className="mb-6 inline-flex items-center gap-2 text-sm text-[#5f5a52]"
-          >
-            <span className="h-2 w-2 rounded-full bg-[#8a9a74]" />
+    <section id="top" className="relative flex min-h-[100svh] items-center pb-16 pt-28 md:pt-24">
+      <div className={`${wrap} grid items-center gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-12`}>
+        <div className="order-2 min-w-0 lg:order-1">
+          <motion.p {...fade(0)} className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#e4e1da] bg-white px-3 py-1.5 text-sm text-[#6b6b6b]">
+            <span className="h-2 w-2 rounded-full bg-[#18a058]" />
             Taking on new projects
           </motion.p>
-
-          <RiseText
-            as="h1"
-            className="wl-serif text-[2.6rem] font-medium leading-[1.04] tracking-[-0.02em] text-[#1d1b18] sm:text-6xl lg:text-[3.7rem] xl:text-[4.4rem]"
-            lines={
-              wide
-                ? [
-                    'Websites that make',
-                    'your business look',
-                    <>
-                      as good as it <Scribble>really is.</Scribble>
-                    </>,
-                  ]
-                : [
-                    <>
-                      Websites that make your business look as good as it <Scribble>really is.</Scribble>
-                    </>,
-                  ]
-            }
-          />
-
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.55, duration: 0.6 }}
-            className="mt-7 max-w-xl text-lg leading-relaxed text-[#5f5a52]"
-          >
-            I design and build websites for small businesses, courses and startups, so customers trust you the moment they land on your page.
+          <h1 className="text-[2.5rem] font-extrabold leading-[1.02] tracking-[-0.045em] text-[#121212] sm:text-[3.6rem] xl:text-[4.4rem]">
+            {LINES.map((l, i) => (
+              <span key={l} className="block overflow-hidden pb-[0.06em]">
+                <motion.span className={`block ${i === 0 ? 'text-[#2457ff]' : ''}`} {...rise(i)}>
+                  {l}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
+          <motion.p {...fade(0.45)} className="mt-6 max-w-xl text-lg leading-relaxed text-[#6b6b6b]">
+            I studied engineering at Coventry University, where I graduated top of my class, and now I design and build websites for small businesses, courses and startups. I’m based in Sofia and work with clients remotely.
           </motion.p>
-
-          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7, duration: 0.6 }} className="mt-9 flex flex-wrap gap-3">
+          <motion.div {...fade(0.55)} className="mt-9 flex flex-wrap gap-3">
             <a href="#work" className={btnPrimary}>
               See my work
             </a>
             <a href="#brief" className={btnGhost}>
-              Tell me about your project
+              Start a project
             </a>
           </motion.div>
-
-          <motion.a
-            href="#your-business"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.1 }}
-            className="mt-10 inline-flex items-center gap-1 text-[#8a8378] transition hover:text-[#d4673a]"
-          >
-            <span className="wl-hand text-[1.45rem] leading-none">psst… see what your business could look like</span>
-            <Arrow className="h-8 w-12 shrink-0 translate-y-2" d="M5 10 C 30 10, 60 20, 80 45" head="M68 42 L81 46 L80 32" />
-          </motion.a>
         </div>
 
-        {/* polaroid */}
-        <motion.div
-          initial={{ opacity: 0, rotate: 0, y: 30 }}
-          animate={{ opacity: 1, rotate: 3, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-          whileHover={{ rotate: 0, scale: 1.02 }}
-          className="relative mx-auto w-[78%] max-w-[380px] sm:w-[62%] lg:w-full"
-        >
-          <span className="absolute -top-3 left-1/2 z-10 h-7 w-24 -translate-x-1/2 -rotate-3 bg-[#e9dcc4]/80" aria-hidden />
-          <div className="bg-[#fffdf9] p-3 pb-16 shadow-[0_18px_40px_rgba(60,40,20,0.16),0_2px_6px_rgba(60,40,20,0.08)]">
-            <img src="/media/profile.jpg" alt="Malik Babiker" className="aspect-square w-full object-cover object-[50%_35%]" />
-            <p className="wl-hand absolute bottom-4 left-0 right-0 text-center text-[1.7rem] leading-none text-[#3a362f]">Hi, I’m Malik 👋</p>
+        <motion.div {...fade(0.2)} className="order-1 mx-auto w-[72%] max-w-[420px] sm:w-[52%] lg:order-2 lg:w-full">
+          <div className="relative aspect-square">
+            <div className="absolute inset-[6%] rounded-full bg-[#ece8e0]" />
+            <img src="/media/profile-removebg.png" alt="Malik Babiker" className="relative h-full w-full object-contain object-bottom" />
           </div>
-          <p className="wl-hand absolute -bottom-10 right-2 rotate-[-3deg] text-xl text-[#8a8378]">(based in Sofia)</p>
         </motion.div>
       </div>
     </section>

@@ -37,7 +37,7 @@ export default function App() {
   useEffect(() => {
     document.title = META[mode].title;
     document.body.classList.toggle('web-light', mode === 'web');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'web' ? '#f5f1ea' : '#0a0e1a');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'web' ? '#f6f5f2' : '#0a0e1a');
     document.querySelector('meta[name="description"]')?.setAttribute('content', META[mode].desc);
     try {
       localStorage.setItem(KEY, mode);
