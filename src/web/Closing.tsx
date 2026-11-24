@@ -8,7 +8,7 @@ export function Closing() {
         <h2 className={`${h2} max-w-3xl text-[#121212]`}>Let’s build something you’re proud of.</h2>
         <a
           href={mailto('Hello Malik')}
-          className="mt-8 inline-block break-all text-2xl font-semibold tracking-[-0.02em] text-[#2457ff] underline decoration-[#2457ff]/30 decoration-2 underline-offset-8 transition hover:decoration-[#2457ff] sm:text-4xl"
+          className="mt-8 inline-block min-h-[44px] break-all py-1 text-2xl font-semibold tracking-[-0.02em] text-[#2457ff] underline decoration-[#2457ff]/30 decoration-2 underline-offset-8 transition hover:decoration-[#2457ff] sm:text-4xl"
         >
           {profile.email}
         </a>
