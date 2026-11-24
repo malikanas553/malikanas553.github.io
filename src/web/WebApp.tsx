@@ -1,6 +1,7 @@
 import { TopBar } from './TopBar';
 import { Hero } from './Hero';
 import { BuildLive } from './BuildLive';
+import { FlyWork } from './FlyWork';
 import { Closing } from './Closing';
 
 /*
@@ -15,6 +16,7 @@ export default function WebApp() {
       <main>
         <Hero />
         <BuildLive />
+        <FlyWork />
         <Closing />
       </main>
     </div>

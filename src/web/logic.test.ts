@@ -37,8 +37,8 @@ describe('flyTransform', () => {
     expect(t.phone.rot).toBe(0);
     expect(t.cap).toBe(2);
   });
-  it('recomputes the fill scale for a narrow phone viewport', () => {
-    expect(flyTransform(0.4, 375, 812, 300).laptop.s).toBeGreaterThan(flyTransform(0.4, 1280, 800, 620).laptop.s);
+  it('fills a portrait phone by width so the whole site stays readable', () => {
+    expect(flyTransform(0.4, 375, 812, 300).laptop.s).toBeCloseTo((375 / (300 * 0.956)) * 1.02, 5);
   });
 });
 

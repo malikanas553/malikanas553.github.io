@@ -50,7 +50,8 @@ export interface FlyState {
  */
 export function flyTransform(p: number, vw: number, vh: number, laptopW: number): FlyState {
   const screenW = laptopW * 0.956;
-  const fill = Math.max(vw / screenW, vh / (screenW * 0.625)) * 1.02;
+  // landscape: cover the viewport; portrait (phones): fit the width so the whole site stays readable
+  const fill = (vh > vw ? vw / screenW : Math.max(vw / screenW, vh / (screenW * 0.625))) * 1.02;
   const a = ease(clamp(p / 0.3));
   const c = ease(clamp((p - 0.5) / 0.22));
   const d = ease(clamp((p - 0.62) / 0.3));
