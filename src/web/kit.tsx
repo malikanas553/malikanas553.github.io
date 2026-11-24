@@ -23,7 +23,7 @@ export function Kicker({ children, dark = false }: { children: ReactNode; dark?:
 /** Section heading: extra-bold Inter with tight tracking. */
 export const h2 = 'text-[2.4rem] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[3.6rem]';
 
-const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2457ff]';
+export const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2457ff]';
 export const btnPrimary = `inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#121212] px-5 text-[15px] font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#2457ff] active:translate-y-0 ${focus}`;
 export const btnGhost = `inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#d9d5cc] bg-white px-5 text-[15px] font-semibold text-[#121212] transition hover:-translate-y-0.5 hover:border-[#121212] active:translate-y-0 ${focus}`;
 /** Light card: white, hairline border, 16px radius, lifts 2px on hover. */

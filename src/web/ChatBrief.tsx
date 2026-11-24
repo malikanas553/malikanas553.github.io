@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { briefText, mailtoBrief, type BriefAnswers } from './logic';
 import type { Need } from './Sections';
-import { Kicker, h2, wrap } from './kit';
+import { Kicker, focus, h2, wrap } from './kit';
 
 const NEEDS: { id: Need; label: string }[] = [
   { id: 'site', label: 'A new website' },
@@ -19,7 +19,8 @@ const opt = (on: boolean) =>
   `min-h-[44px] rounded-full border px-4 text-left text-[15px] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2457ff] ${
     on ? 'border-[#2457ff] bg-[#2457ff] text-white' : 'border-[#d9d5cc] bg-white text-[#121212] hover:border-[#121212]'
   }`;
-const send = 'inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#121212] px-5 font-semibold text-white transition hover:bg-[#2457ff] disabled:opacity-30';
+const send = `inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#121212] px-5 font-semibold text-white transition hover:bg-[#2457ff] disabled:opacity-30 ${focus}`;
+const field = 'rounded-xl border border-[#d9d5cc] bg-white px-4 outline-none transition focus:border-[#2457ff] focus:shadow-[0_0_0_4px_rgba(36,87,255,0.18)]';
 
 function Bubble({ from, children }: { from: 'malik' | 'you'; children: React.ReactNode }) {
   const me = from === 'malik';
@@ -43,6 +44,8 @@ export function ChatBrief() {
   const [note, setNote] = useState('');
   const [copy, setCopy] = useState<'idle' | 'done' | 'manual'>('idle');
   const end = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const touched = useRef(false);
 
   // "Sounds like me" on a service card pre-selects that need and restarts at question 1
   useEffect(() => {
@@ -56,12 +59,18 @@ export function ChatBrief() {
   }, []);
 
   const next = () => {
+    touched.current = true;
     setStep((s) => s + 1);
     if (!still) {
       setTyping(true);
       setTimeout(() => setTyping(false), 600);
     }
   };
+  // keyboard users: after each answer, move focus to the next question's first control
+  useEffect(() => {
+    if (!touched.current || typing) return;
+    panel.current?.querySelector<HTMLElement>('[data-first], #brief-name, a[href^="mailto:"]')?.focus({ preventScroll: true });
+  }, [step, typing]);
   useEffect(() => {
     if (step > 0) end.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
   }, [step, typing, still]);
@@ -119,7 +128,7 @@ export function ChatBrief() {
             </div>
           </div>
 
-          <div className="mt-4 grid gap-3" aria-live="polite">
+          <div ref={panel} className="mt-4 grid gap-3" aria-live="polite">
             {QUESTIONS.slice(0, Math.min(step, 5)).map((q, i) => (
               <div key={q} className="grid gap-3">
                 <Bubble from="malik">{q}</Bubble>
@@ -137,17 +146,17 @@ export function ChatBrief() {
               <div className="grid gap-3">
                 <Bubble from="malik">{QUESTIONS[step]}</Bubble>
                 <div className="flex flex-wrap justify-end gap-2">
-                  {step === 0 && NEEDS.map((n) => <button key={n.id} type="button" aria-pressed={needs.includes(n.id)} onClick={() => setNeeds((s) => toggle(s, n.id))} className={opt(needs.includes(n.id))}>{n.label}</button>)}
-                  {step === 1 && KINDS.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); next(); }} className={opt(kind === k)}>{k}</button>)}
-                  {step === 2 && EXTRAS.map((x) => <button key={x} type="button" aria-pressed={extras.includes(x)} onClick={() => setExtras((s) => toggle(s, x))} className={opt(extras.includes(x))}>{x}</button>)}
-                  {step === 3 && WHEN.map((w) => <button key={w} type="button" aria-pressed={when === w} onClick={() => { setWhen(w); next(); }} className={opt(when === w)}>{w}</button>)}
+                  {step === 0 && NEEDS.map((n, i) => <button key={n.id} data-first={i === 0 || undefined} type="button" aria-pressed={needs.includes(n.id)} onClick={() => setNeeds((s) => toggle(s, n.id))} className={opt(needs.includes(n.id))}>{n.label}</button>)}
+                  {step === 1 && KINDS.map((k, i) => <button key={k} data-first={i === 0 || undefined} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); next(); }} className={opt(kind === k)}>{k}</button>)}
+                  {step === 2 && EXTRAS.map((x, i) => <button key={x} data-first={i === 0 || undefined} type="button" aria-pressed={extras.includes(x)} onClick={() => setExtras((s) => toggle(s, x))} className={opt(extras.includes(x))}>{x}</button>)}
+                  {step === 3 && WHEN.map((w, i) => <button key={w} data-first={i === 0 || undefined} type="button" aria-pressed={when === w} onClick={() => { setWhen(w); next(); }} className={opt(when === w)}>{w}</button>)}
                 </div>
                 {step === 4 && (
                   <div className="grid gap-2">
                     <label className="sr-only" htmlFor="brief-name">Your name</label>
-                    <input id="brief-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="min-h-[48px] rounded-xl border border-[#d9d5cc] bg-white px-4 outline-none focus:border-[#2457ff]" />
+                    <input id="brief-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className={`min-h-[48px] ${field}`} />
                     <label className="sr-only" htmlFor="brief-note">A note (optional)</label>
-                    <textarea id="brief-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Anything else? (optional)" className="resize-none rounded-xl border border-[#d9d5cc] bg-white px-4 py-3 outline-none focus:border-[#2457ff]" />
+                    <textarea id="brief-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Anything else? (optional)" className={`resize-none py-3 ${field}`} />
                   </div>
                 )}
                 {(step === 0 || step === 2 || step === 4) && (
@@ -165,7 +174,7 @@ export function ChatBrief() {
                 <Bubble from="malik">Thanks{name.trim() ? `, ${name.trim().split(' ')[0]}` : ''}! Here’s your brief. Send it and I’ll get back to you.</Bubble>
                 <div className="flex flex-wrap justify-end gap-2">
                   <a href={mailtoBrief(answers)} className={send}>Send to Malik ✉</a>
-                  <button type="button" onClick={doCopy} className="inline-flex min-h-[44px] items-center rounded-xl border border-[#d9d5cc] bg-white px-5 font-semibold transition hover:border-[#121212]">
+                  <button type="button" onClick={doCopy} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[#d9d5cc] bg-white px-5 font-semibold transition hover:border-[#121212] ${focus}`} aria-live="polite">
                     {copy === 'done' ? 'Copied ✓' : 'Copy brief'}
                   </button>
                 </div>
@@ -175,7 +184,7 @@ export function ChatBrief() {
                     <textarea readOnly value={text} rows={8} onFocus={(e) => e.currentTarget.select()} autoFocus className="rounded-xl border border-[#d9d5cc] bg-white p-3 text-sm" />
                   </div>
                 )}
-                <button type="button" onClick={restart} className="min-h-[44px] justify-self-end text-sm text-[#6b6b6b] underline underline-offset-4 hover:text-[#121212]">Start over</button>
+                <button type="button" onClick={restart} className={`min-h-[44px] justify-self-end text-sm text-[#6b6b6b] underline underline-offset-4 hover:text-[#121212] ${focus}`}>Start over</button>
               </div>
             )}
             <div ref={end} />

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInView, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion';
-import { assetsBroken, freshUrl, revealInside } from '../lib/liveFrame';
+import { assetsBroken, freshUrl, pageLooksReal, revealInside } from '../lib/liveFrame';
 import { flyTransform, type FlyState } from './logic';
 import { Kicker, wrap } from './kit';
 
@@ -65,11 +65,14 @@ function LivePhoneSite({ mount }: { mount: boolean }) {
           style={{ width: 390, height: `${100 / k}%`, transform: `scale(${k})` }}
           onLoad={(e) => {
             const f = e.currentTarget;
-            if (assetsBroken(f) && retries.current < 2) {
+            const broken = assetsBroken(f) || !pageLooksReal(f);
+            if (broken && retries.current < 2) {
               retries.current += 1;
               setStamp(Date.now());
               return;
             }
+            // still an error page after the retries: keep showing the screenshot
+            if (!pageLooksReal(f)) return;
             revealInside(f);
             setLoaded(true);
           }}

@@ -48,3 +48,21 @@ export function revealInside(frame: HTMLIFrameElement) {
   setTimeout(show, 600);
   setTimeout(show, 2000);
 }
+
+/**
+ * False when the frame loaded an error or empty page (a 404, a Pages outage), so the caller keeps
+ * showing the screenshot instead. Cross-origin frames can't be read and are trusted.
+ */
+export function pageLooksReal(frame: HTMLIFrameElement): boolean {
+  let doc: Document | null;
+  try {
+    doc = frame.contentDocument;
+  } catch {
+    return true;
+  }
+  if (!doc) return true;
+  const title = (doc.title || '').trim();
+  const text = (doc.body?.innerText || '').trim();
+  if (/\b(404|not found|error|unavailable)\b/i.test(title)) return false;
+  return title.length > 0 || text.length > 40;
+}
