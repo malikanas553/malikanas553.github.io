@@ -4,6 +4,7 @@ import { BuildLive } from './BuildLive';
 import { FlyWork } from './FlyWork';
 import { BeforeAfter } from './BeforeAfter';
 import { About, Faq, Process, Services } from './Sections';
+import { ChatBrief } from './ChatBrief';
 import { Closing } from './Closing';
 
 /*
@@ -24,6 +25,7 @@ export default function WebApp() {
         <Process />
         <About />
         <Faq />
+        <ChatBrief />
         <Closing />
       </main>
     </div>
