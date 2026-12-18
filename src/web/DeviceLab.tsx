@@ -61,20 +61,6 @@ function Live({ site, width, frameRef, onScrolled }: { site: Site; width: number
   );
 }
 
-function Marker({ n, on, x, y }: { n: number; on: boolean; x: number; y: number }) {
-  return (
-    <span
-      aria-hidden
-      className={`pointer-events-none absolute z-10 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-bold text-white shadow-lg transition-all duration-300 ${
-        on ? 'h-10 w-10 bg-[#b4471f] text-base ring-8 ring-[#b4471f]/25 motion-safe:animate-pulse' : 'h-6 w-6 bg-[#8d8578] text-xs'
-      }`}
-      style={{ left: `${x}%`, top: `${y}%` }}
-    >
-      {n}
-    </span>
-  );
-}
-
 /** "Don't take my word for it. Use them." The real sites, live, in a laptop and a phone, with a guided tour. */
 export function DeviceLab() {
   const ref = useRef<HTMLElement>(null);
@@ -115,13 +101,6 @@ export function DeviceLab() {
     }, s.view ? 400 : 0);
   };
   const hide = () => setHint(false);
-  const marks = (
-    <>
-      {site.stops.map((s, i) => (
-        <Marker key={i} n={i + 1} on={stop === i} x={s.mark.x} y={s.mark.y} />
-      ))}
-    </>
-  );
 
   return (
     <section ref={ref} id="work" className="scroll-mt-4 py-24 sm:py-32">
@@ -154,7 +133,6 @@ export function DeviceLab() {
                 <div className="rounded-t-[14px] bg-[#1d1b19] p-[1.6%]">
                   <div className="relative aspect-[16/10] overflow-hidden rounded-[4px]">
                     <Live site={site} width={1280} frameRef={(x) => (lap.current = x)} onScrolled={hide} />
-                    {marks}
                   </div>
                 </div>
                 <div className="mx-[-5%] h-3.5 rounded-b-[14px] bg-gradient-to-b from-[#cfc6b6] to-[#a99f8e]" />
@@ -166,7 +144,6 @@ export function DeviceLab() {
               >
                 <div className="relative aspect-[9/19.5] overflow-hidden rounded-[27px]">
                   <Live site={site} width={390} frameRef={(x) => (ph.current = x)} onScrolled={hide} />
-                  {!f.laptop && marks}
                 </div>
               </div>
             )}
@@ -186,10 +163,10 @@ export function DeviceLab() {
                 return (
                   <li key={s.title} className="border-b border-[#e8e0d2]">
                     <button type="button" aria-expanded={on} onClick={() => pick(i)} className={`flex min-h-[56px] w-full items-center gap-4 py-3 text-left ${focus}`}>
-                      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold text-white transition ${on ? 'bg-[#b4471f]' : 'bg-[#8d8578]'}`}>{i + 1}</span>
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full transition ${on ? 'scale-125 bg-[#b4471f]' : 'bg-[#c9bfae]'}`} aria-hidden />
                       <span className="text-lg font-semibold tracking-[-0.01em]">{s.title}</span>
                     </button>
-                    {on && <p className="pb-4 pl-12 text-[#6e665c]">{s.text}</p>}
+                    {on && <p className="pb-4 pl-[26px] text-[#6e665c]">{s.text}</p>}
                   </li>
                 );
               })}
