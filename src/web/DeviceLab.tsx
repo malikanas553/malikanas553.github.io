@@ -14,8 +14,11 @@ function scrollFrame(f: HTMLIFrameElement | null, site: Site, target: string) {
   try {
     const d = f.contentDocument;
     if (d) {
-      if (target === 'top') f.contentWindow?.scrollTo({ top: 0, behavior: 'smooth' });
-      else d.querySelector(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // scroll only the frame's own window: scrollIntoView would also scroll this page
+      const w = f.contentWindow;
+      const el = target === 'top' ? null : d.querySelector(target);
+      const top = el ? el.getBoundingClientRect().top + (w?.scrollY ?? 0) : 0;
+      w?.scrollTo({ top, behavior: 'smooth' });
       return;
     }
   } catch {
