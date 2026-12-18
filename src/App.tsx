@@ -37,7 +37,7 @@ export default function App() {
   useEffect(() => {
     document.title = META[mode].title;
     document.body.classList.toggle('web-light', mode === 'web');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'web' ? '#f6f5f2' : '#0a0e1a');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'web' ? '#faf5eb' : '#0a0e1a');
     document.querySelector('meta[name="description"]')?.setAttribute('content', META[mode].desc);
     try {
       localStorage.setItem(KEY, mode);
@@ -67,7 +67,7 @@ export default function App() {
 
   return (
     <>
-      <ModeToggle mode={mode} onChange={switchTo} />
+      {mode === 'embedded' && <ModeToggle mode={mode} onChange={switchTo} />}
       <Suspense fallback={<div className="grid h-[100svh] place-items-center font-mono text-sm text-signal">loading…</div>}>
         {mode === 'embedded' ? <ThreeApp /> : <WebApp />}
       </Suspense>

@@ -1,32 +1,21 @@
-import { TopBar } from './TopBar';
 import { Hero } from './Hero';
-import { BuildLive } from './BuildLive';
-import { FlyWork } from './FlyWork';
-import { BeforeAfter } from './BeforeAfter';
-import { About, Faq, Process, Services } from './Sections';
-import { ChatBrief } from './ChatBrief';
-import { Closing } from './Closing';
+import { DeviceLab } from './DeviceLab';
+import { About, Contact, Services, WorkList } from './Sections';
 
 /*
- * Web side: written for (mostly non-technical) clients. Light page, plain language, and
- * interactive sections that keep pulling the visitor down to the brief.
- * Spec: docs/superpowers/specs/2026-11-24-web-side-interactive-design.md
+ * Web side for freelance clients: poster hero, live sites in devices with a guided tour,
+ * work list, services, about, then a dark contact section with the enquiry form.
  */
 export default function WebApp() {
   return (
-    <div className="relative overflow-x-clip text-[#121212]">
-      <TopBar />
+    <div className="relative overflow-x-clip bg-[#faf5eb] text-[#141210]">
       <main>
         <Hero />
-        <BuildLive />
-        <FlyWork />
-        <BeforeAfter />
+        <DeviceLab />
+        <WorkList />
         <Services />
-        <Process />
         <About />
-        <Faq />
-        <ChatBrief />
-        <Closing />
+        <Contact />
       </main>
     </div>
   );

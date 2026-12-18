@@ -6,7 +6,7 @@ export const profile = {
   role: 'Embedded Software Engineer',
   email: 'malikanas553@gmail.com',
   github: 'https://github.com/malikanas553',
-  linkedin: 'https://linkedin.com/in/malik-babiker',
+  linkedin: 'https://www.linkedin.com/in/malik-babiker-8b5b2a234',
   cv: 'https://drive.google.com/file/d/1teh6vFZiOpYGnIyKZs0_gs75dPg_s0kh/view',
   photo: '/media/profile-removebg.png',
   about: [

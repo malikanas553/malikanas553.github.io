@@ -6,9 +6,9 @@ import { Kicker, focus, h2, wrap } from './kit';
 
 const NEEDS: { id: Need; label: string }[] = [
   { id: 'site', label: 'A new website' },
-  { id: 'forms', label: 'Bookings, sign-ups or contact forms' },
-  { id: 'dashboard', label: 'A dashboard to manage things myself' },
-  { id: 'refresh', label: 'Fix or refresh my current website' },
+  { id: 'forms', label: 'Bookings & sign-ups' },
+  { id: 'dashboard', label: 'A dashboard or web app' },
+  { id: 'refresh', label: 'Fix my existing site' },
 ];
 const KINDS = ['Café or restaurant', 'Clinic or health', 'Courses or education', 'Shop', 'Personal brand', 'Something else'];
 const EXTRAS = ['Online booking', 'Contact form', 'Selling products', 'Updating it myself', 'More than one language', 'Not sure yet'];
@@ -16,17 +16,17 @@ const WHEN = ['No rush', 'Within a month', 'As soon as possible'];
 const QUESTIONS = ['Hi! What do you need?', 'What kind of business is it?', 'Anything it must have? Pick any, or skip.', 'When would you like it?', 'Last thing: what’s your name? Add a note if you like.'];
 
 const opt = (on: boolean) =>
-  `min-h-[44px] rounded-full border px-4 text-left text-[15px] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2457ff] ${
-    on ? 'border-[#2457ff] bg-[#2457ff] text-white' : 'border-[#d9d5cc] bg-white text-[#121212] hover:border-[#121212]'
+  `min-h-[44px] rounded-full border px-4 text-left text-[15px] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b4471f] ${
+    on ? 'border-[#b4471f] bg-[#b4471f] text-white' : 'border-[#d9d5cc] bg-white text-[#141210] hover:border-[#141210]'
   }`;
-const send = `inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#121212] px-5 font-semibold text-white transition hover:bg-[#2457ff] disabled:opacity-30 ${focus}`;
-const field = 'rounded-xl border border-[#d9d5cc] bg-white px-4 outline-none transition focus:border-[#2457ff] focus:shadow-[0_0_0_4px_rgba(36,87,255,0.18)]';
+const send = `inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#141210] px-5 font-semibold text-white transition hover:bg-[#b4471f] disabled:opacity-30 ${focus}`;
+const field = 'rounded-xl border border-[#d9d5cc] bg-white px-4 outline-none transition focus:border-[#b4471f] focus:shadow-[0_0_0_4px_rgba(180,71,31,0.18)]';
 
 function Bubble({ from, children }: { from: 'malik' | 'you'; children: React.ReactNode }) {
   const me = from === 'malik';
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex ${me ? 'justify-start' : 'justify-end'}`}>
-      <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed ${me ? 'rounded-bl-md bg-white text-[#121212] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'rounded-br-md bg-[#2457ff] text-white'}`}>{children}</div>
+      <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed ${me ? 'rounded-bl-md bg-white text-[#141210] shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'rounded-br-md bg-[#b4471f] text-white'}`}>{children}</div>
     </motion.div>
   );
 }
@@ -111,20 +111,20 @@ export function ChatBrief() {
   ];
 
   return (
-    <section id="brief" className="scroll-mt-16 border-t border-[#e4e1da] py-24">
+    <section id="brief" className="scroll-mt-16 py-20 text-white">
       <div className={`${wrap} grid gap-10 lg:grid-cols-[1fr_1.25fr]`}>
         <div>
-          <Kicker>Start a project</Kicker>
+          <Kicker dark>Start a project</Kicker>
           <h2 className={h2}>Tell me about your project.</h2>
-          <p className="mt-4 max-w-sm text-lg text-[#6b6b6b]">Five quick questions, about a minute. At the end, your email app opens with everything written for you.</p>
+          <p className="mt-4 max-w-sm text-lg text-[#a39b90]">Five quick questions, about a minute. At the end, your email app opens with everything written for you.</p>
         </div>
 
-        <div className="rounded-3xl border border-[#e4e1da] bg-[#efede8] p-4 sm:p-6">
+        <div className="rounded-3xl bg-[#f3ece0] p-4 text-[#141210] sm:p-6">
           <div className="flex items-center gap-3 border-b border-[#e0ddd5] pb-4">
             <img src="/media/profile-removebg.png" alt="" className="h-10 w-10 rounded-full bg-[#e4e0d7] object-cover object-top" />
             <div>
               <p className="font-semibold">Malik</p>
-              <p className="flex items-center gap-1.5 text-xs text-[#6b6b6b]"><span className="h-1.5 w-1.5 rounded-full bg-[#18a058]" />Web developer</p>
+              <p className="flex items-center gap-1.5 text-xs text-[#6e665c]"><span className="h-1.5 w-1.5 rounded-full bg-[#18a058]" />Web developer</p>
             </div>
           </div>
 
@@ -174,17 +174,17 @@ export function ChatBrief() {
                 <Bubble from="malik">Thanks{name.trim() ? `, ${name.trim().split(' ')[0]}` : ''}! Here’s your brief. Send it and I’ll get back to you.</Bubble>
                 <div className="flex flex-wrap justify-end gap-2">
                   <a href={mailtoBrief(answers)} className={send}>Send to Malik ✉</a>
-                  <button type="button" onClick={doCopy} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[#d9d5cc] bg-white px-5 font-semibold transition hover:border-[#121212] ${focus}`} aria-live="polite">
+                  <button type="button" onClick={doCopy} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[#d9d5cc] bg-white px-5 font-semibold transition hover:border-[#141210] ${focus}`} aria-live="polite">
                     {copy === 'done' ? 'Copied ✓' : 'Copy brief'}
                   </button>
                 </div>
                 {copy === 'manual' && (
                   <div className="grid gap-1">
-                    <p className="text-sm text-[#6b6b6b]">Press and hold (or select) to copy:</p>
+                    <p className="text-sm text-[#6e665c]">Press and hold (or select) to copy:</p>
                     <textarea readOnly value={text} rows={8} onFocus={(e) => e.currentTarget.select()} autoFocus className="rounded-xl border border-[#d9d5cc] bg-white p-3 text-sm" />
                   </div>
                 )}
-                <button type="button" onClick={restart} className={`min-h-[44px] justify-self-end text-sm text-[#6b6b6b] underline underline-offset-4 hover:text-[#121212] ${focus}`}>Start over</button>
+                <button type="button" onClick={restart} className={`min-h-[44px] justify-self-end text-sm text-[#6e665c] underline underline-offset-4 hover:text-[#141210] ${focus}`}>Start over</button>
               </div>
             )}
             <div ref={end} />

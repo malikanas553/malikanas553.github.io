@@ -82,13 +82,13 @@ html, body { overflow-x: clip; }
 
 /* ---------- web mode: light page ---------- */
 body.web-light {
-  background: #f6f5f2;
+  background: #faf5eb;
   background-image: none;
-  color: #121212;
+  color: #141210;
   color-scheme: light;
   font-family: 'Inter', system-ui, sans-serif;
 }
-body.web-light ::selection { background: #2457ff; color: #ffffff; }
+body.web-light ::selection { background: #b4471f; color: #ffffff; }
 .wl-serif { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
 .wl-hand { font-family: 'Caveat', 'Comic Sans MS', cursive; }
 /* subtle paper grain */
@@ -101,3 +101,5 @@ body.web-light ::selection { background: #2457ff; color: #ffffff; }
   opacity: 0.35;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.11 0 0 0 0 0.1 0 0 0 0 0.09 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
